@@ -36,7 +36,17 @@ func parse(_ input: String) throws -> Draft {
         draft.list = title[name].trimmingCharacters(in: .whitespaces)
         title.removeSubrange(range)
     }
-    if let result = match(#"^(今天|明天|后天)(?:\s*([0-9]{1,2})[:：]([0-9]{2}))?\s*"#, title),
+    if let result = match(#"^([0-9]{4}-[0-9]{2}-[0-9]{2}(?: [0-9]{2}:[0-9]{2})?)(?:\s+|$)"#, title),
+       let stamp = Range(result.range(at: 1), in: title), let prefix = Range(result.range, in: title) {
+        let value = String(title[stamp])
+        guard let date = validStamp(value) else { throw Failure(message: "日期或时间无效") }
+        draft.offset = calendar.dateComponents([.day], from: today, to: calendar.startOfDay(for: date)).day
+        if value.contains(":") {
+            draft.hour = calendar.component(.hour, from: date)
+            draft.minute = calendar.component(.minute, from: date)
+        }
+        title.removeSubrange(prefix)
+    } else if let result = match(#"^(今天|明天|后天)(?:\s*([0-9]{1,2})[:：]([0-9]{2}))?\s*"#, title),
        let range = Range(result.range, in: title), let day = Range(result.range(at: 1), in: title) {
         draft.offset = ["今天": 0, "明天": 1, "后天": 2][String(title[day])]
         if let h = Range(result.range(at: 2), in: title), let m = Range(result.range(at: 3), in: title) {
@@ -140,13 +150,30 @@ func dueLabel(_ reminder: EKReminder) -> String {
 }
 @MainActor
 func show(_ query: String) async throws {
+    let query = query.trimmingCharacters(in: .whitespacesAndNewlines)
+    if query == "帮助" {
+        emit([item("直接创建", "rem + 明天15:00 交报告 @科研", autocomplete: "rem + "),
+              item("按标题或备注搜索", "rem 查 论文 · 输入 rem 已完成 可恢复任务", autocomplete: "rem 查 "),
+              item("白话识别", "rem ai 下周五下午三点提醒我开会", autocomplete: "rem ai "),
+              item("配置 DeepSeek", "回车查看钥匙串设置", action: Action(kind: "setup"))])
+        return
+    }
     let auth = EKEventStore.authorizationStatus(for: .reminder)
     guard auth == .fullAccess else {
         let message = auth == .notDetermined ? "回车后在系统弹窗中允许访问" : "在系统设置 → 隐私与安全性 → 提醒事项中允许访问"
         emit([item("授权访问提醒事项", message, action: Action(kind: "authorize"))])
         return
     }
-    let query = query.trimmingCharacters(in: .whitespacesAndNewlines)
+    let aiOnly = query.lowercased().hasPrefix("ai ") || query.lowercased() == "ai"
+    let phrase = aiOnly ? String(query.dropFirst(3)) : query
+    let aiRow = item("AI 识别 · DeepSeek", "回车仅发送这句话，识别后可修改", action: Action(kind: "ai", id: phrase))
+    if aiOnly {
+        emit(phrase.isEmpty ? [item("用一句话描述任务", "例如 下周五下午三点提醒我开会", autocomplete: "rem ai ")] : [aiRow])
+        return
+    }
+    let completed = query == "已完成" || query.hasPrefix("已完成 ")
+    let searching = query == "查" || query.hasPrefix("查 ")
+    let keyword = completed ? String(query.dropFirst(4)) : searching ? String(query.dropFirst(2)) : query
     let listMode = ["清单", "lists"].contains(query.lowercased()) || query.hasPrefix("@")
     let listQuery = query.hasPrefix("@") ? String(query.dropFirst()) : ""
     let lists = listMode ? store.calendars(for: .reminder).sorted {
@@ -175,11 +202,11 @@ func show(_ query: String) async throws {
         return
     }
     let pageMode = query == "网页" || query.hasPrefix("网页 ")
-    let normal = listMode || ["", "今天", "本周", "逾期", "明天", "全部"].contains(query)
+    let normal = completed || searching || listMode || ["", "今天", "本周", "逾期", "明天", "全部"].contains(query)
     var rows: [[String: Any]] = []
     var shortcuts: [[String: Any]] = []
     if query.isEmpty {
-        for (label, target) in [("新建提醒", "+ "), ("浏览清单", "清单"), ("明天", "明天"), ("本周", "本周"), ("全部未完成", "全部")] {
+        for (label, target) in [("新建提醒", "+ "), ("白话识别", "ai "), ("搜索标题或备注", "查 "), ("已完成 · 恢复任务", "已完成"), ("使用帮助", "帮助"), ("浏览清单", "清单"), ("明天", "明天"), ("本周", "本周"), ("全部未完成", "全部")] {
             shortcuts.append(item(label, "回车进入 · Tab 补全", action: Action(kind: "browse", id: target), autocomplete: "rem " + target))
         }
     } else if let selectedList {
@@ -189,7 +216,7 @@ func show(_ query: String) async throws {
             let draft = try pageMode ? safariDraft(String(query.dropFirst(2))) : parse(text)
             if !draft.title.isEmpty {
                 let list = try destination(draft.list)
-                let dateLabel = draft.offset.map { ["今天", "明天", "后天"][$0] } ?? "无日期"
+                let dateLabel = draft.offset.map { stampFormatter(false).string(from: calendar.date(byAdding: .day, value: $0, to: today) ?? today) } ?? "无日期"
                 let time = draft.hour.map { String(format: " %02d:%02d", $0, draft.minute ?? 0) } ?? ""
                 let link = draft.url.map { " · \($0)" } ?? ""
                 rows.append(item("新建：\(draft.title)", "\(list.title) · \(dateLabel)\(time)\(link)", action: Action(kind: "create", id: list.calendarIdentifier, draft: draft)))
@@ -212,11 +239,16 @@ func show(_ query: String) async throws {
         }()
         let end = mondayCalendar.dateInterval(of: .weekOfYear, for: today)?.end ?? weekEnd
         let eventStore = store
-        let predicate = eventStore.predicateForIncompleteReminders(withDueDateStarting: nil, ending: nil, calendars: selectedList.map { [$0] })
+        let predicate = completed
+            ? eventStore.predicateForCompletedReminders(withCompletionDateStarting: nil, ending: nil, calendars: nil)
+            : eventStore.predicateForIncompleteReminders(withDueDateStarting: nil, ending: nil, calendars: selectedList.map { [$0] })
         let reminders: [EKReminder] = await withCheckedContinuation { continuation in
             eventStore.fetchReminders(matching: predicate) { continuation.resume(returning: $0 ?? []) }
         }
         let filtered = reminders.filter { reminder in
+            if completed || searching {
+                return keyword.isEmpty || [reminder.title ?? "", reminder.notes ?? ""].contains { $0.localizedStandardContains(keyword) }
+            }
             if selectedList != nil { return true }
             let date = reminder.dueDateComponents?.date
             switch query {
@@ -228,6 +260,7 @@ func show(_ query: String) async throws {
             default: return [reminder.title ?? "", reminder.notes ?? "", reminder.calendar.title].contains { $0.localizedStandardContains(query) }
             }
         }.sorted {
+            if completed { return ($0.completionDate ?? .distantPast) > ($1.completionDate ?? .distantPast) }
             let a = $0.dueDateComponents?.date ?? .distantFuture
             let b = $1.dueDateComponents?.date ?? .distantFuture
             return a == b ? ($0.title ?? "") < ($1.title ?? "") : a < b
@@ -235,21 +268,32 @@ func show(_ query: String) async throws {
         for reminder in filtered.prefix(60) {
             let id = reminder.calendarItemIdentifier
             var row = item(reminder.title ?? "未命名提醒", "\(reminder.calendar.title) · \(dueLabel(reminder))", action: Action(kind: "detail", id: id))
+            let hint = completed ? "⌘↩ 恢复" : "⌘↩ 完成 · ⌥↩ 明天"
             if reminder.calendar.allowsContentModifications {
+                row["subtitle"] = "\(reminder.calendar.title) · \(dueLabel(reminder)) · \(hint)"
                 row["mods"] = [
-                    "cmd": ["valid": true, "arg": packet(Action(kind: "complete", id: id)), "subtitle": "标为完成"],
-                    "alt": ["valid": true, "arg": packet(Action(kind: "postpone", id: id)), "subtitle": "改到明天"]
+                    "cmd": ["valid": true, "arg": packet(Action(kind: completed ? "restore" : "complete", id: id)), "subtitle": completed ? "恢复为未完成" : "标为完成"],
+                    "alt": ["valid": !completed, "arg": packet(Action(kind: "postpone", id: id)), "subtitle": "改到明天"]
                 ]
             }
             row["variables"] = ["reminder_query": query]
             rows.append(row)
         }
-        if !normal { rows += preview }
+        if !normal {
+            let conversational = query.contains("提醒我") || query.hasPrefix("帮我")
+            if conversational { rows.insert(aiRow, at: 0) }
+            rows += preview
+            if !conversational { rows.append(aiRow) }
+        }
         if filtered.isEmpty && normal && !query.isEmpty {
-            rows.append(item("没有匹配的未完成提醒", "输入任务名可搜索或新建"))
+            rows.append(item("没有匹配的提醒", "输入任务名可搜索或新建"))
         }
     }
-    emit(rows + shortcuts)
+    if query.isEmpty {
+        emit(Array(shortcuts.prefix(3)) + rows + Array(shortcuts.dropFirst(3)))
+    } else {
+        emit(rows)
+    }
 }
 func dialog(_ title: String, _ body: String, link: URL? = nil) throws {
     let source = """
@@ -268,6 +312,16 @@ func dialog(_ title: String, _ body: String, link: URL? = nil) throws {
 }
 @MainActor
 func execute(_ action: Action) async throws {
+    if action.kind == "setup" {
+        let service = ProcessInfo.processInfo.environment["rem_key_service"] ?? "local.wang.alfred.reminders"
+        try dialog("设置 DeepSeek", "打开“钥匙串访问”，新建密码项目。项目名称填 " + service + "，账户填 deepseek，密码填 API Key。")
+        return
+    }
+    if action.kind == "ai", let phrase = action.id {
+        let command = try await interpret(phrase)
+        try openView(command)
+        return
+    }
     if action.kind == "browse", let query = action.id {
         try openView(query)
         return
@@ -310,10 +364,10 @@ func execute(_ action: Action) async throws {
     switch action.kind {
     case "detail":
         try dialog(reminder.title ?? "提醒详情", [reminder.calendar.title, dueLabel(reminder), reminder.notes].compactMap { $0 }.joined(separator: "\n\n"), link: reminder.url)
-    case "complete":
-        reminder.isCompleted = true
+    case "complete", "restore":
+        reminder.isCompleted = action.kind == "complete"
         try store.save(reminder, commit: true)
-        print("已完成：\(reminder.title ?? "")")
+        print((reminder.isCompleted ? "已完成：" : "已恢复：") + (reminder.title ?? ""))
     case "postpone":
         let previous = reminder.dueDateComponents
         var next = calendar.dateComponents([.year, .month, .day], from: tomorrow)
@@ -343,6 +397,7 @@ do {
         try await execute(JSONDecoder().decode(Action.self, from: data))
     case "refresh":
         try openView(args.dropFirst().first ?? "")
+    case "interpret": print(try await interpret(args.dropFirst().first ?? ""))
     case "parse":
         print(String(decoding: try JSONEncoder().encode(parse(args.dropFirst().first ?? "")), as: UTF8.self))
     default: print(EKEventStore.authorizationStatus(for: .reminder).rawValue)
