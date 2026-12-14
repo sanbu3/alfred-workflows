@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>bundleid</key>
+	<string>local.wang.alfred.clipboard-doi</string>
+	<key>category</key>
+	<string>王汪旺</string>
+	<key>connections</key>
+	<dict>
+		<key>16BDBD06-796C-4520-86A9-16301C8BEC20</key>
+		<array>
+			<dict>
+				<key>destinationuid</key>
+				<string>B5734F65-6306-4B0B-9A19-625D15612A3A</string>
+				<key>modifiers</key>
+				<integer>0</integer>
+				<key>modifiersubtext</key>
+				<string></string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
+		</array>
+	</dict>
+	<key>createdby</key>
+	<string>王汪旺</string>
+	<key>description</key>
+	<string>输入 doi 10.1000/xyz 或 doi https://doi.org/10.1000/xyz 打开文献。单独输入 doi 使用剪贴板。</string>
+	<key>name</key>
+	<string>打开剪贴板 DOI</string>
+	<key>objects</key>
+	<array>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>argumenttype</key>
+				<integer>1</integer>
+				<key>keyword</key>
+				<string>doi</string>
+				<key>subtext</key>
+				<string>直接输入 DOI 或链接，留空使用剪贴板</string>
+				<key>text</key>
+				<string>打开 DOI</string>
+				<key>withspace</key>
+				<true/>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.input.keyword</string>
+			<key>uid</key>
+			<string>16BDBD06-796C-4520-86A9-16301C8BEC20</string>
+			<key>version</key>
+			<integer>1</integer>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>concurrently</key>
+				<false/>
+				<key>escaping</key>
+				<integer>0</integer>
+				<key>script</key>
+				<string>if [[ "${1-}" =~ [^[:space:]] ]]; then
+    url="$(printf '%s' "$1" | /usr/bin/perl ./doi-url.pl)"
+else
+    url="$(/usr/bin/pbpaste -Prefer txt | /usr/bin/perl ./doi-url.pl)"
+fi
+if [ -n "$url" ]; then
+    /usr/bin/open "$url"
+fi
+</string>
+				<key>scriptargtype</key>
+				<integer>1</integer>
+				<key>scriptfile</key>
+				<string></string>
+				<key>type</key>
+				<integer>0</integer>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.action.script</string>
+			<key>uid</key>
+			<string>B5734F65-6306-4B0B-9A19-625D15612A3A</string>
+			<key>version</key>
+			<integer>1</integer>
+		</dict>
+	</array>
+	<key>readme</key>
+	<string>输入 doi 10.1000/xyz 或 doi https://doi.org/10.1000/xyz 打开文献。单独输入 doi 使用剪贴板。</string>
+	<key>uidata</key>
+	<dict>
+		<key>16BDBD06-796C-4520-86A9-16301C8BEC20</key>
+		<dict>
+			<key>xpos</key>
+			<integer>30</integer>
+			<key>ypos</key>
+			<integer>40</integer>
+		</dict>
+		<key>B5734F65-6306-4B0B-9A19-625D15612A3A</key>
+		<dict>
+			<key>xpos</key>
+			<integer>220</integer>
+			<key>ypos</key>
+			<integer>40</integer>
+		</dict>
+	</dict>
+	<key>version</key>
+	<string>1.1.0</string>
+</dict>
+</plist>

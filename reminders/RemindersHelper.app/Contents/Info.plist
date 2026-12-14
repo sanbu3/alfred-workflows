@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleIdentifier</key><string>local.wang.alfred.reminders.helper</string>
+<key>CFBundleName</key><string>随手记助手</string>
+<key>CFBundleExecutable</key><string>reminders-helper</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleVersion</key><string>1</string>
+<key>CFBundleShortVersionString</key><string>1.0</string>
+<key>LSBackgroundOnly</key><true/>
+<key>NSRemindersFullAccessUsageDescription</key><string>随手记需要读取、创建、完成和改期你的提醒事项。</string>
+<key>NSAppleEventsUsageDescription</key><string>随手记需要读取 Safari 当前网页的标题和链接。</string>
+</dict></plist>
