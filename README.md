@@ -4,7 +4,7 @@
 
 | 工作流 | 入口与用法 | 详细说明 |
 | --- | --- | --- |
-| [随手记](https://github.com/sanbu3/alfred-workflows/releases/latest/download/reminders.alfredworkflow) | `rem` 显示一行输入提示，`rem 明天`、`rem 本周`、`rem 全部` 切换范围。搜索时已有提醒优先，`rem + 明天15:00 交报告 @科研` 直接预览新建。回车看详情，⌘↩ 完成，⌥↩ 改到明天 | [用法](#随手记) |
+| [随手记](https://github.com/sanbu3/alfred-workflows/releases/latest/download/reminders.alfredworkflow) | `rem` 显示一行输入提示，`rem 明天`、`rem 本周`、`rem 全部` 切换范围。搜索时已有提醒优先，`rem + 明天15:00 交报告 @科研` 直接预览新建。回车编辑，⌘↩ 完成，⌥↩ 改到明天 | [用法](#随手记) |
 | [打开 DOI](https://github.com/sanbu3/alfred-workflows/releases/latest/download/doi.alfredworkflow) | `doi 10.1000/xyz` 或直接跟 DOI 链接，单独输入 `doi` 读取剪贴板 | [用法](#打开-doi) |
 | [Finder 工具箱](https://github.com/sanbu3/alfred-workflows/releases/latest/download/finder.alfredworkflow) | `mk` 创建文件，`mkd` 创建文件夹，`mko` 创建并打开，`ter` 打开终端。 | [用法](#finder-工具箱) |
 | [网页搜索联想](https://github.com/sanbu3/alfred-workflows/releases/latest/download/web.alfredworkflow) | `web 关键词` 或 ⌥⌘G。输入内容会发送给所选搜索引擎以获取建议 | [用法](#网页搜索联想) |
@@ -54,7 +54,7 @@
 
 日期写在任务开头，支持今天、明天、后天。可紧接 24 小时时间，如 `今天 09:30`，指定时间时会添加闹钟。省略日期会创建无日期任务。清单名放在末尾，前面留空格，如 ` @科研`。指定的清单须可写且名称唯一。省略清单时，使用苹果提醒事项的默认清单。
 
-**处理已有任务**　回车查看详情。可写任务支持 ⌘↩ 标记完成、⌥↩ 改到明天。改期会保留原有的时分。
+**处理已有任务**　选中任务按回车，修改标题、备注或勾选「已完成」。取消勾选可恢复任务。点「保存」更新原任务，Esc 取消。只读任务可查看详情。可写任务支持 ⌘↩ 标记完成、⌥↩ 改到明天。改期会保留原有的时分。
 
 **收藏 Safari 网页**　在 Safari 前台标签页打开 HTTP 或 HTTPS 网页，输入 `rem 网页`，回车保存标题和网址。也可用 `rem 网页 明天09:00 阅读原文 @科研` 自定日期、标题与清单。首次捕获需要允许自动化控制 Safari。在 Alfred 的 Workflows → 随手记中双击 Hotkey 节点，可为网页捕获绑定快捷键。
 

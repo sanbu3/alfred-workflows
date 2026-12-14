@@ -285,7 +285,7 @@ func show(_ query: String) async throws {
         for reminder in filtered.prefix(60) {
             let id = reminder.calendarItemIdentifier
             var row = item(reminder.title ?? "未命名提醒", "\(reminder.calendar.title) · \(dueLabel(reminder))", action: Action(kind: "detail", id: id))
-            let hint = completed ? "⌘↩ 恢复" : "⌘↩ 完成 · ⌥↩ 明天"
+            let hint = completed ? "↩ 编辑 · ⌘↩ 恢复" : "↩ 编辑 · ⌘↩ 完成 · ⌥↩ 明天"
             if reminder.calendar.allowsContentModifications {
                 row["subtitle"] = "\(reminder.calendar.title) · \(dueLabel(reminder)) · \(hint)"
                 row["mods"] = [
@@ -377,6 +377,10 @@ func execute(_ action: Action) async throws {
     }
     switch action.kind {
     case "detail":
+        if reminder.calendar.allowsContentModifications {
+            try editReminder(reminder, in: store)
+            return
+        }
         try dialog(reminder.title ?? "提醒详情", [reminder.calendar.title, dueLabel(reminder), reminder.notes].compactMap { $0 }.joined(separator: "\n\n"), link: reminder.url)
     case "complete", "restore":
         reminder.isCompleted = action.kind == "complete"

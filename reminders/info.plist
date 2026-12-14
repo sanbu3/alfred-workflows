@@ -158,7 +158,7 @@
 				<string>helper="./RemindersHelper.app/Contents/MacOS/reminders-helper"
 if result=$("$helper" perform "$1" 2&gt;&amp;1); then
     case "$result" in
-        已完成：*|已恢复：*|已改到明天：*) "$helper" refresh "${reminder_query-}" &gt;/dev/null 2&gt;&amp;1 ;;
+        已完成：*|已恢复：*|已更新：*|已改到明天：*) "$helper" refresh "${reminder_query-}" &gt;/dev/null 2&gt;&amp;1 ;;
     esac
     [ -z "$result" ] || printf '%s' "$result"
 else
@@ -259,7 +259,7 @@ fi
 		</dict>
 	</array>
 	<key>readme</key>
-	<string>输入 rem 后接任务或关键词。回车新建或查看匹配项。
+	<string>输入 rem 后接任务或关键词。选中已有任务按回车编辑标题、备注和完成状态。
 rem ai 下周五下午三点提醒我开会
 rem 17 号前交报告（16 日到期）
 rem 查 论文
@@ -386,7 +386,7 @@ rem 已完成 论文
 	<key>variablesdontexport</key>
 	<array/>
 	<key>version</key>
-	<string>2.1.1</string>
+	<string>2.2.0</string>
 	<key>webaddress</key>
 	<string></string>
 </dict>

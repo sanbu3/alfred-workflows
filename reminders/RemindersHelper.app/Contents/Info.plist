@@ -7,7 +7,7 @@
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleVersion</key><string>1</string>
 <key>CFBundleShortVersionString</key><string>1.0</string>
-<key>LSBackgroundOnly</key><true/>
+<key>LSUIElement</key><true/>
 <key>NSRemindersFullAccessUsageDescription</key><string>随手记需要读取、创建、完成和改期你的提醒事项。</string>
 <key>NSAppleEventsUsageDescription</key><string>随手记需要读取 Safari 当前网页的标题和链接。</string>
 </dict></plist>
