@@ -154,8 +154,12 @@ func show(_ query: String) async throws {
     if query == "帮助" {
         emit([item("直接创建", "rem + 明天15:00 交报告 @科研", autocomplete: "rem + "),
               item("按标题或备注搜索", "rem 查 论文 · 输入 rem 已完成 可恢复任务", autocomplete: "rem 查 "),
-              item("白话识别", "rem ai 下周五下午三点提醒我开会", autocomplete: "rem ai "),
-              item("配置 DeepSeek", "回车查看钥匙串设置", action: Action(kind: "setup"))])
+              item("白话识别", "rem ai 下周五下午三点提醒我开会", autocomplete: "rem ai ")])
+        return
+    }
+    let home = item("随手记", "输入内容搜索或新建 · 例如 rem 明天15:00 开会", action: Action(kind: "browse", id: "+ "), autocomplete: "rem + ")
+    if query.isEmpty && ProcessInfo.processInfo.environment["rem_home"] != "today" {
+        emit([home])
         return
     }
     let auth = EKEventStore.authorizationStatus(for: .reminder)
@@ -204,12 +208,7 @@ func show(_ query: String) async throws {
     let pageMode = query == "网页" || query.hasPrefix("网页 ")
     let normal = completed || searching || listMode || ["", "今天", "本周", "逾期", "明天", "全部"].contains(query)
     var rows: [[String: Any]] = []
-    var shortcuts: [[String: Any]] = []
-    if query.isEmpty {
-        for (label, target) in [("新建提醒", "+ "), ("白话识别", "ai "), ("搜索标题或备注", "查 "), ("已完成 · 恢复任务", "已完成"), ("使用帮助", "帮助"), ("浏览清单", "清单"), ("明天", "明天"), ("本周", "本周"), ("全部未完成", "全部")] {
-            shortcuts.append(item(label, "回车进入 · Tab 补全", action: Action(kind: "browse", id: target), autocomplete: "rem " + target))
-        }
-    } else if let selectedList {
+    if let selectedList {
         rows.append(item("返回清单", "\(selectedList.title) · 回车切换清单", action: Action(kind: "browse", id: "清单"), autocomplete: "rem 清单"))
     } else if !normal {
         do {
@@ -281,16 +280,18 @@ func show(_ query: String) async throws {
         }
         if !normal {
             let conversational = query.contains("提醒我") || query.hasPrefix("帮我")
-            if conversational { rows.insert(aiRow, at: 0) }
-            rows += preview
-            if !conversational { rows.append(aiRow) }
+            if conversational {
+                rows.insert(aiRow, at: 0)
+            } else {
+                rows += preview
+            }
         }
         if filtered.isEmpty && normal && !query.isEmpty {
             rows.append(item("没有匹配的提醒", "输入任务名可搜索或新建"))
         }
     }
     if query.isEmpty {
-        emit(Array(shortcuts.prefix(3)) + rows + Array(shortcuts.dropFirst(3)))
+        emit(rows.isEmpty ? [home] : rows)
     } else {
         emit(rows)
     }
@@ -312,11 +313,6 @@ func dialog(_ title: String, _ body: String, link: URL? = nil) throws {
 }
 @MainActor
 func execute(_ action: Action) async throws {
-    if action.kind == "setup" {
-        let service = ProcessInfo.processInfo.environment["rem_key_service"] ?? "local.wang.alfred.reminders"
-        try dialog("设置 DeepSeek", "打开“钥匙串访问”，新建密码项目。项目名称填 " + service + "，账户填 deepseek，密码填 API Key。")
-        return
-    }
     if action.kind == "ai", let phrase = action.id {
         let command = try await interpret(phrase)
         try openView(command)

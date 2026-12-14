@@ -44,10 +44,14 @@ func validStamp(_ value: String) -> Date? {
 
 func interpret(_ phrase: String) async throws -> String {
     let service = ProcessInfo.processInfo.environment["rem_key_service"] ?? "local.wang.alfred.reminders"
-    guard let key = try? run("/usr/bin/security", ["find-generic-password", "-a", "deepseek", "-s", service, "-w"])
-        .trimmingCharacters(in: .whitespacesAndNewlines), !key.isEmpty else {
-        throw Failure(message: "未读到 DeepSeek 密钥。输入 rem 帮助 查看设置方法。")
+    var key = ProcessInfo.processInfo.environment["rem_api_key"]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+    if key.isEmpty {
+        key = (try? run("/usr/bin/security", ["find-generic-password", "-a", "deepseek", "-s", service, "-w"]))?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
     }
+    guard !key.isEmpty else {
+        throw Failure(message: "请在 Alfred → Workflows → 随手记 → Configure Workflow 填写 DeepSeek API Key。")
+    }
+    let model = ProcessInfo.processInfo.environment["rem_model"] ?? ""
     let now = stampFormatter(true).string(from: Date())
     let prompt = """
     当前本地时间为 \(now)，星期日为1，今天星期序号为\(Calendar.current.component(.weekday, from: Date()))。
@@ -56,7 +60,7 @@ func interpret(_ phrase: String) async throws -> String {
     create 可含 date（yyyy-MM-dd）及 time（24小时 HH:mm），未提到的字段省略。只输出 JSON。
     """
     let body: [String: Any] = [
-        "model": ProcessInfo.processInfo.environment["rem_model"] ?? "deepseek-flash",
+        "model": model.isEmpty ? "deepseek-flash" : model,
         "thinking": ["type": "disabled"], "response_format": ["type": "json_object"],
         "messages": [["role": "system", "content": prompt], ["role": "user", "content": phrase]]
     ]

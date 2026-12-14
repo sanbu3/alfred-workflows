@@ -4,7 +4,7 @@
 
 | 工作流 | 入口与用法 | 详细说明 |
 | --- | --- | --- |
-| [随手记](https://github.com/sanbu3/alfred-workflows/releases/latest/download/reminders.alfredworkflow) | `rem` 查看今天和逾期任务，`rem 明天`、`rem 本周`、`rem 全部` 切换范围。搜索时已有提醒优先，`rem + 明天15:00 交报告 @科研` 直接预览新建。回车看详情，⌘↩ 完成，⌥↩ 改到明天 | [用法](#随手记) |
+| [随手记](https://github.com/sanbu3/alfred-workflows/releases/latest/download/reminders.alfredworkflow) | `rem` 显示一行输入提示，`rem 明天`、`rem 本周`、`rem 全部` 切换范围。搜索时已有提醒优先，`rem + 明天15:00 交报告 @科研` 直接预览新建。回车看详情，⌘↩ 完成，⌥↩ 改到明天 | [用法](#随手记) |
 | [打开 DOI](https://github.com/sanbu3/alfred-workflows/releases/latest/download/doi.alfredworkflow) | `doi 10.1000/xyz` 或直接跟 DOI 链接，单独输入 `doi` 读取剪贴板 | [用法](#打开-doi) |
 | [Finder 工具箱](https://github.com/sanbu3/alfred-workflows/releases/latest/download/finder.alfredworkflow) | `mk` 创建文件，`mkd` 创建文件夹，`mko` 创建并打开，`ter` 打开终端。 | [用法](#finder-工具箱) |
 | [网页搜索联想](https://github.com/sanbu3/alfred-workflows/releases/latest/download/web.alfredworkflow) | `web 关键词` 或 ⌥⌘G。输入内容会发送给所选搜索引擎以获取建议 | [用法](#网页搜索联想) |
@@ -27,17 +27,17 @@
 
 ### 配置 DeepSeek
 
-在 Mac 打开「钥匙串访问」，按 ⌘N 新建密码项目。项目名称填 `local.wang.alfred.reminders`，账户填 `deepseek`，密码填自己的 DeepSeek API Key，点击添加。已有其他钥匙串项目时可以用工作流变量 `rem_key_service` 指定项目名。默认模型为 `deepseek-flash`，可用 `rem_model` 修改。
+打开 Alfred Preferences → Workflows → 随手记 → Configure Workflow，选择首页显示方式、填写 DeepSeek API Key 和模型，保存即可。模型默认使用 `deepseek-flash`。手填密钥会以明文保存在 Alfred 配置中。留空时沿用钥匙串（默认项目名 `local.wang.alfred.reminders`，账户 `deepseek`）。普通输入只显示匹配项和新建预览。带“提醒我”或以“帮我”开头的句子会优先显示 AI 识别，其他说法用 `rem ai`。
 
 只有选中 AI 识别并按回车后，工作流才会把当前这句话和本地日期时间发给 DeepSeek，可能产生 API 费用。模型无法读取提醒事项列表。网络或密钥不可用时，可使用下方本地命令。
 
 ### 本地命令
 
-首次输入 `rem`，选中「授权访问提醒事项」并按回车。若之前拒绝过，可到「系统设置 → 隐私与安全性 → 提醒事项」重新授权。默认查询未完成事项，按到期时间排序。已完成事项按完成时间倒序排列。每次最多显示 60 条。
+首次输入 `rem 今天`，选中「授权访问提醒事项」并按回车。若之前拒绝过，可到「系统设置 → 隐私与安全性 → 提醒事项」重新授权。默认查询未完成事项，按到期时间排序。已完成事项按完成时间倒序排列。每次最多显示 60 条。
 
 | 在 Alfred 中输入 | 用途 |
 | --- | --- |
-| `rem` | 查看今天和逾期的提醒，列表下方可进入新建、清单、明天、本周和全部 |
+| `rem` | 默认只显示一行提示。可在工作流配置中改为显示今天和逾期任务 |
 | `rem 今天` / `rem 逾期` | 前者包括今天和之前到期的事项，后者只看今天以前的事项 |
 | `rem 明天` / `rem 本周` | 查看明天，或从今天到本周日到期的事项 |
 | `rem 全部` | 查看所有未完成事项，包括没有日期的任务 |

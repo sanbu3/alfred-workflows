@@ -259,18 +259,11 @@ fi
 		</dict>
 	</array>
 	<key>readme</key>
-	<string>输入 rem 查看任务和快捷入口，rem 帮助 查看示例。
-rem + 买牛奶 直接预览新任务，回车保存。
-rem 查 论文 搜索标题和备注，rem 已完成 论文 查看可恢复的任务。
-⌘↩ 完成或恢复，⌥↩ 改到明天。
-rem ai 下周五下午三点提醒我开会，回车将这句话发给 DeepSeek，再核对结果。
-输入 rem 关键词优先查看已有任务。rem + 任务名直接预览新建。rem 明天、rem 全部可筛选未完成事项。
-输入 rem 清单列出所有清单，输入 rem @科研 直接浏览该清单。
-输入 rem 查看逾期和今天。输入 rem 本周、rem 逾期或 rem 关键词。
-输入 rem 明天15:00 任务 @清单，预览后回车写入。
-已有任务：↩ 详情，⌘↩ 完成，⌥↩ 改到明天。
-输入 rem 网页，或在工作流的 Hotkey 节点设置快捷键。rem 网页 自定义标题 @科研 可修改任务名并指定已有清单。
-首次使用需要提醒事项权限，网页捕获还需要 Safari 自动化权限。支持 Apple 芯片 Mac 和 macOS 14 或以上版本。</string>
+	<string>输入 rem 后接任务或关键词。回车新建或查看匹配项。
+rem ai 下周五下午三点提醒我开会
+rem 查 论文
+rem 已完成 论文
+⌘↩ 完成或恢复，⌥↩ 改到明天。更多示例见 rem 帮助。</string>
 	<key>uidata</key>
 	<dict>
 		<key>228DA77A-2505-5C1F-81A3-5B11D01B60F7</key>
@@ -316,12 +309,83 @@ rem ai 下周五下午三点提醒我开会，回车将这句话发给 DeepSeek�
 			<integer>290</integer>
 		</dict>
 	</dict>
+	<key>userconfigurationconfig</key>
+	<array>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>default</key>
+				<string>simple</string>
+				<key>pairs</key>
+				<array>
+					<array>
+						<string>只显示一行</string>
+						<string>simple</string>
+					</array>
+					<array>
+						<string>显示今天和逾期任务</string>
+						<string>today</string>
+					</array>
+				</array>
+			</dict>
+			<key>description</key>
+			<string></string>
+			<key>label</key>
+			<string>输入 rem 时</string>
+			<key>type</key>
+			<string>popupbutton</string>
+			<key>variable</key>
+			<string>rem_home</string>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>default</key>
+				<string></string>
+				<key>placeholder</key>
+				<string>已配置钥匙串可留空</string>
+				<key>required</key>
+				<false/>
+				<key>trim</key>
+				<true/>
+			</dict>
+			<key>description</key>
+			<string>可留空沿用钥匙串。手填的密钥保存在 Alfred 配置中。</string>
+			<key>label</key>
+			<string>DeepSeek API Key</string>
+			<key>type</key>
+			<string>textfield</string>
+			<key>variable</key>
+			<string>rem_api_key</string>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>default</key>
+				<string>deepseek-flash</string>
+				<key>placeholder</key>
+				<string>deepseek-flash</string>
+				<key>required</key>
+				<false/>
+				<key>trim</key>
+				<true/>
+			</dict>
+			<key>description</key>
+			<string></string>
+			<key>label</key>
+			<string>模型</string>
+			<key>type</key>
+			<string>textfield</string>
+			<key>variable</key>
+			<string>rem_model</string>
+		</dict>
+	</array>
 	<key>variables</key>
 	<dict/>
 	<key>variablesdontexport</key>
 	<array/>
 	<key>version</key>
-	<string>2.0.0</string>
+	<string>2.1.0</string>
 	<key>webaddress</key>
 	<string></string>
 </dict>
