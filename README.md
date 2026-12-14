@@ -2,16 +2,111 @@
 
 所有工作流使用「王汪旺」分类。需要 macOS 和 Alfred Powerpack。点击名称下载对应安装包，双击导入。已有用户可在 Alfred 中选择更新并保留自定义设置。
 
-| 工作流 | 入口与用法 |
-| --- | --- |
-| [随手记](https://github.com/sanbu3/alfred-workflows/releases/latest/download/reminders.alfredworkflow) | `rem` 查看今天和逾期任务，`rem 明天`、`rem 本周`、`rem 全部` 切换范围。搜索时已有提醒优先，`rem + 明天15:00 交报告 @科研` 直接预览新建。回车看详情，⌘↩ 完成，⌥↩ 改到明天 |
-| [打开 DOI](https://github.com/sanbu3/alfred-workflows/releases/latest/download/doi.alfredworkflow) | `doi 10.1000/xyz` 或直接跟 DOI 链接，单独输入 `doi` 读取剪贴板 |
-| [Finder 工具箱](https://github.com/sanbu3/alfred-workflows/releases/latest/download/finder.alfredworkflow) | `mk` 创建文件，`mkd` 创建文件夹，`mko` 创建并打开，`ter` 打开终端。[完整说明](finder/使用说明.txt) |
-| [网页搜索联想](https://github.com/sanbu3/alfred-workflows/releases/latest/download/web.alfredworkflow) | `web 关键词` 或 ⌥⌘G。输入内容会发送给所选搜索引擎以获取建议 |
-| [DropPoint 文件上架](https://github.com/sanbu3/alfred-workflows/releases/latest/download/droppoint.alfredworkflow) | 选中文件按 →，选择「添加到 DropPoint 文件架」。需要带上架命令的 DropPoint |
-| [Xmind 快建](https://github.com/sanbu3/alfred-workflows/releases/latest/download/Xmind.alfredworkflow) | `xmind Desktop/组会` 在桌面搜索或创建导图 |
+| 工作流 | 入口与用法 | 详细说明 |
+| --- | --- | --- |
+| [随手记](https://github.com/sanbu3/alfred-workflows/releases/latest/download/reminders.alfredworkflow) | `rem` 查看今天和逾期任务，`rem 明天`、`rem 本周`、`rem 全部` 切换范围。搜索时已有提醒优先，`rem + 明天15:00 交报告 @科研` 直接预览新建。回车看详情，⌘↩ 完成，⌥↩ 改到明天 | [用法](#随手记) |
+| [打开 DOI](https://github.com/sanbu3/alfred-workflows/releases/latest/download/doi.alfredworkflow) | `doi 10.1000/xyz` 或直接跟 DOI 链接，单独输入 `doi` 读取剪贴板 | [用法](#打开-doi) |
+| [Finder 工具箱](https://github.com/sanbu3/alfred-workflows/releases/latest/download/finder.alfredworkflow) | `mk` 创建文件，`mkd` 创建文件夹，`mko` 创建并打开，`ter` 打开终端。 | [用法](#finder-工具箱) |
+| [网页搜索联想](https://github.com/sanbu3/alfred-workflows/releases/latest/download/web.alfredworkflow) | `web 关键词` 或 ⌥⌘G。输入内容会发送给所选搜索引擎以获取建议 | [用法](#网页搜索联想) |
+| [DropPoint 文件上架](https://github.com/sanbu3/alfred-workflows/releases/latest/download/droppoint.alfredworkflow) | 选中文件按 →，选择「添加到 DropPoint 文件架」。需要带上架命令的 DropPoint | [用法](#droppoint-文件上架) |
+| [Xmind 快建](https://github.com/sanbu3/alfred-workflows/releases/latest/download/Xmind.alfredworkflow) | `xmind Desktop/组会` 在桌面搜索或创建导图 | [用法](#xmind-快建) |
 
 随手记支持 Apple 芯片和 macOS 14 及以上版本，首次使用需授权提醒事项，捕获网页还需允许 Safari 自动化。源码位于 reminders 目录，安装 Xcode 命令行工具后可用 `bash reminders/build.sh` 编译并本地签名。Finder 工具箱和网页搜索联想使用系统路径下的 Python 3。
+
+## 随手记
+
+首次输入 `rem`，选中「授权访问提醒事项」并按回车。若之前拒绝过，可到「系统设置 → 隐私与安全性 → 提醒事项」重新授权。以下查询只显示未完成的提醒，每次最多列出 60 条，按到期时间排序。
+
+| 在 Alfred 中输入 | 用途 |
+| --- | --- |
+| `rem` | 查看今天和逾期的提醒，列表下方可进入新建、清单、明天、本周和全部 |
+| `rem 今天` / `rem 逾期` | 前者包括今天和之前到期的事项，后者只看今天以前的事项 |
+| `rem 明天` / `rem 本周` | 查看明天，或从今天到本周日到期的事项 |
+| `rem 全部` | 查看所有未完成事项，包括没有日期的任务 |
+| `rem 清单` / `rem lists` / `rem @` | 浏览清单。回车进入，Tab 补全，选择「返回清单」切换 |
+| `rem @科研` | 按名称查找清单，唯一精确匹配时进入清单 |
+| `rem 论文` | 搜索标题、备注和清单名。已有任务排在前面，选择新建预览可添加同名任务 |
+| `rem + 读论文` / `rem 新建 读论文` | 跳过搜索，直接预览新任务，回车保存 |
+| `rem 明天15:00 交报告 @科研` | 明天 15 点提醒，写入已有的「科研」清单 |
+| `rem + 后天 整理数据` | 只设置到期日，使用默认清单 |
+
+日期写在任务开头，支持今天、明天、后天。可紧接 24 小时时间，如 `今天 09:30`，指定时间时会添加闹钟。省略日期会创建无日期任务。清单名放在末尾，前面留空格，如 ` @科研`。指定的清单须可写且名称唯一。省略清单时，使用苹果提醒事项的默认清单。
+
+**处理已有任务**　回车查看详情。可写任务支持 ⌘↩ 标记完成、⌥↩ 改到明天。改期会保留原有的时分。
+
+**收藏 Safari 网页**　在 Safari 前台标签页打开 HTTP 或 HTTPS 网页，输入 `rem 网页`，回车保存标题和网址。也可用 `rem 网页 明天09:00 阅读原文 @科研` 自定日期、标题与清单。首次捕获需要允许自动化控制 Safari。在 Alfred 的 Workflows → 随手记中双击 Hotkey 节点，可为网页捕获绑定快捷键。
+
+## 打开 DOI
+
+输入命令后按回车，在默认浏览器访问 DOI。直接输入的参数优先，留空才读取剪贴板。
+
+| 输入 | 用法 |
+| --- | --- |
+| `doi` | 先复制一个完整 DOI 或链接，再运行命令 |
+| `doi 10.1038/nature12373` | 直接传入 DOI |
+| `doi doi:10.1038/nature12373` | 接受带 DOI 前缀的文本 |
+| `doi https://doi.org/10.1038/nature12373` | 接受 doi.org 或 dx.doi.org 链接 |
+
+每次提供一个 DOI。整段参考文献、带查询参数或片段的链接可能无法识别。格式校验失败会静默退出，此时可复制 DOI 本身重试。
+
+## Finder 工具箱
+
+默认使用最前面的 Finder 窗口所在目录。没有可用目录时使用桌面。首次使用可能需要在「系统设置 → 隐私与安全性 → 自动化」允许 Alfred 控制 Finder。
+
+### 创建和打开
+
+| 输入 | 回车后的操作 |
+| --- | --- |
+| `mk 笔记.md` / `mk README` | 创建文件，即使没有扩展名也按文件处理 |
+| `mkd 实验数据` / `mkd data.v1` | 创建文件夹，名称可以带点 |
+| `mko 实验数据` | 创建并打开文件夹 |
+| `mko 记录.pdf` / `mko记录.pdf` | 根据扩展名创建文件并打开 |
+| `mko data.v1/` | 用末尾斜杠明确指定文件夹 |
+| `ter` / `ter ~/Documents` | 在当前或指定目录打开新的系统终端会话，⌘↩ 改在桌面打开 |
+
+创建时，⌘↩ 将目标改为桌面，⌥↩ 创建后在 Finder 定位。已有同名项目时可直接打开或定位，工作流会避免覆盖。名称支持中文、空格、引号和 Shell 字符，前后空格会去掉。创建命令一次只接受一个名称。
+
+PDF、DOCX、XLSX、PPTX 和 RTF 使用空白模板。JSON、XML 和 HTML 自带初始内容。文本和代码文件从空白开始。其余格式可能只生成零字节占位文件，创建前请留意预览提示。
+
+### 按名称搜索文件和文件夹
+
+| 输入 | 搜索范围 |
+| --- | --- |
+| `ss 论文` | 当前目录及子目录中名称包含「论文」的项目，忽略大小写 |
+| `ss *.pdf` | 按通配符匹配名称，支持 `*`、`?`、`[abc]` |
+| `ss -d 实验` / `ss -f *.csv` | 只找文件夹或只找文件 |
+| `ss --here *.pdf` | 只搜当前层 |
+| `ss --all *.pdf` | 包括隐藏项目 |
+| `ss -- -草稿` | 搜索以短横线开头的关键词 |
+| `ss ~/Documents :: -f --here *.pdf` | 用 `::` 指定目录并组合选项。目录可含空格，使用绝对路径或以 `~/` 开头 |
+
+选中结果后，↩ 打开，⌥↩ 定位，⌘C 复制完整路径，⇧ 或 ⌘Y 快速预览。一次搜索会固定起始目录，切换 Finder 窗口后退出 Alfred 再输入 `ss` 即可刷新。
+
+搜索只匹配名称，跳过符号链接指向的子目录和应用包内部。单次最多显示 200 个结果、扫描 50000 项或运行约 1.5 秒。遇到限制时可指定更小的目录或使用 `--here`。
+
+## 网页搜索联想
+
+在 Alfred 主框输入以下命令。也可按 ⌥⌘G 直接进入搜索，此时省略开头的 `web `，例如直接输入 `bd 牧草`。
+
+| 输入 | 搜索引擎 |
+| --- | --- |
+| `web 牧草` | Google 和 Bing |
+| `web google 牧草` | Google |
+| `web bing 牧草` | Bing |
+| `web bd 牧草` | 百度 |
+| `web ddg 牧草` | DuckDuckGo |
+
+按 ↑ 或 ↓ 选择原词或联想词，Tab 补全后继续编辑，↩ 在浏览器搜索。输入时会把关键词发送给所选引擎以获取建议。没有联想时仍可选原词搜索。
+
+## DropPoint 文件上架
+
+需要将带有上架命令的 DropPoint 安装到 `/Applications/DropPoint.app`。工作流调用应用内的 `Contents/Resources/droppoint`。
+
+1. 在 Alfred 找到一个本地文件、文件夹或应用包。批量上架时先用 Alfred 的文件缓冲区选好多个项目。
+2. 按 → 打开文件操作菜单，选择「添加到 DropPoint 文件架」。
+3. 按回车。每次操作会新建一个文件架，所选项目放在同一个架子里。
+
+若提示上架失败，可在 Alfred 的 Workflows 中选择「DropPoint 文件上架」，按 ⌘D 打开调试器，再执行一次查看错误。
 
 ## Xmind 快建
 
@@ -26,7 +121,9 @@
 | `xmind Desktop/组会` | 在桌面搜索，或在桌面创建组会导图 |
 | `xmind Documents/课题/进展` | 在文稿下的课题目录搜索或新建，创建时补齐缺失目录 |
 
-相对路径从用户主目录开始，也支持 `~/` 和绝对路径。选中结果按回车打开，选新建时自动避开重名。默认目录由工作流变量 `xmind_folder` 控制，初始值为 `~/Documents/Xmind`。
+文件名完全匹配优先，其次是前缀、包含关键词的文件名和内容匹配。列表末尾可选新建，没有匹配时只显示新建。新图以输入的文件名为中心主题，同名文件自动增加 `(2)`、`(3)` 等编号。可省略 `.xmind` 扩展名。
+
+指定目录时仅搜索该层。相对路径从用户主目录开始，也支持 `~/` 和绝对路径。选中结果按回车打开，选新建时自动避开重名。默认目录由工作流变量 `xmind_folder` 控制，初始值为 `~/Documents/Xmind`。
 
 内容搜索读取可访问的 Xmind JSON 和旧版 XML 文本，在 Alfred 本地缓存目录存储提取的文字。加密文件和图片中的文字无法检索。空白模板由 [xmind-generator](https://github.com/xmindltd/xmind-generator) 生成。Xmind 图标归原权利人所有。
 
