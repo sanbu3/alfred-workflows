@@ -4,6 +4,7 @@
 
 | 工作流 | 入口与用法 | 详细说明 |
 | --- | --- | --- |
+| [随手计时](https://github.com/sanbu3/alfred-workflows/releases/latest/download/timer.alfredworkflow) | `timer 25` 后台计时 25 分钟，到时全屏提醒 | [用法](#随手计时) |
 | [随手记](https://github.com/sanbu3/alfred-workflows/releases/latest/download/reminders.alfredworkflow) | `rem` 显示一行输入提示，`rem 明天`、`rem 本周`、`rem 全部` 切换范围。搜索时已有提醒优先，`rem + 明天15:00 交报告 @科研` 直接预览新建。回车编辑，⌘↩ 完成，⌥↩ 改到明天 | [用法](#随手记) |
 | [打开 DOI](https://github.com/sanbu3/alfred-workflows/releases/latest/download/doi.alfredworkflow) | `doi 10.1000/xyz` 或直接跟 DOI 链接，单独输入 `doi` 读取剪贴板 | [用法](#打开-doi) |
 | [Finder 工具箱](https://github.com/sanbu3/alfred-workflows/releases/latest/download/finder.alfredworkflow) | `mk` 创建文件，`mkd` 创建文件夹，`mko` 创建并打开，`ter` 打开终端。 | [用法](#finder-工具箱) |
@@ -13,11 +14,36 @@
 
 随手记支持 Apple 芯片和 macOS 14 及以上版本，首次使用需授权提醒事项，捕获网页还需允许 Safari 自动化。源码位于 reminders 目录，安装 Xcode 命令行工具后可用 `bash reminders/build.sh` 编译并本地签名。Finder 工具箱和网页搜索联想使用系统路径下的 Python 3。
 
+## 随手计时
+
+在 Alfred 输入 `timer 25 专注` 并回车。倒计时在后台运行，菜单栏显示剩余时间，只有到时才显示全屏提醒。
+
+<img src="screenshots/timer.png" alt="在 Alfred 输入 timer 25 专注" width="640">
+
+| 输入 | 效果 |
+| --- | --- |
+| `timer 25` | 25 分钟。纯数字默认按分钟计算 |
+| `timer 30s 拉伸` | 30 秒后提醒拉伸 |
+| `timer 5分钟 休息` | 5 分钟后提醒休息 |
+| `timer 1h30m 阅读` | 1 小时 30 分钟后提醒阅读 |
+
+也可以用 `timers`。时长范围为 1 秒到 7 天。重复输入可同时运行多个计时器，菜单栏显示最先到期的剩余时间。点击菜单栏计时器图标可暂停、继续或取消指定任务。
+
+到时会播放系统提示音，并在各显示器上全屏显示任务名和时长。按 **Esc**、回车或点击「知道了」关闭已到时的提醒，其他计时继续运行。下图用 2 秒倒计时演示。
+
+<img src="screenshots/alarm.jpg" alt="深色全屏到时提醒，显示休息一下、倒计时时长和知道了按钮" width="640">
+
+安装包适用于 Apple 芯片 Mac，需 macOS 14 或更高版本。工作流内置计时程序，若已安装 `/Applications/随手计时.app` 则优先使用该版本。计时不依赖 Alfred 6 窗体。退出计时程序后无法及时提醒，重新启动时会检查保存的截止时间。已装同名关键词的 Timers 工作流时，可先停用它以免冲突。
+
+从源码打包可在仓库根目录执行 `bash timer/build.sh`，安装包生成在 `timer/timer.alfredworkflow`。
+
 ## 随手记
 
 <img src="reminders/icon.png" width="72" alt="随手记图标">
 
 **第一次使用**　输入 `rem 帮助` 查看示例。输入 `rem + 买牛奶`，选中新建预览按回车即可保存。日常操作在本机完成，AI 是可选功能。
+
+<img src="screenshots/reminders.png" alt="输入 rem 帮助查看新建、搜索和白话识别示例" width="640">
 
 ### 用白话操作
 
@@ -60,6 +86,8 @@
 
 ## 打开 DOI
 
+<img src="screenshots/doi.png" alt="直接输入 DOI 编号" width="640">
+
 输入命令后按回车，在默认浏览器访问 DOI。直接输入的参数优先，留空才读取剪贴板。
 
 | 输入 | 用法 |
@@ -72,6 +100,8 @@
 每次提供一个 DOI。整段参考文献、带查询参数或片段的链接可能无法识别。格式校验失败会静默退出，此时可复制 DOI 本身重试。
 
 ## Finder 工具箱
+
+<img src="screenshots/finder.png" alt="在桌面目录打开终端" width="640">
 
 默认使用最前面的 Finder 窗口所在目录。没有可用目录时使用桌面。首次使用可能需要在「系统设置 → 隐私与安全性 → 自动化」允许 Alfred 控制 Finder。
 
@@ -108,6 +138,8 @@ PDF、DOCX、XLSX、PPTX 和 RTF 使用空白模板。JSON、XML 和 HTML 自带
 
 ## 网页搜索联想
 
+<img src="screenshots/web.png" alt="通过 Bing 获取 macOS 搜索建议" width="640">
+
 在 Alfred 主框输入以下命令。也可按 ⌥⌘G 直接进入搜索，此时省略开头的 `web `，例如直接输入 `bd 牧草`。
 
 | 输入 | 搜索引擎 |
@@ -122,6 +154,8 @@ PDF、DOCX、XLSX、PPTX 和 RTF 使用空白模板。JSON、XML 和 HTML 自带
 
 ## DropPoint 文件上架
 
+<img src="screenshots/droppoint.png" alt="在文件操作菜单中筛选添加到 DropPoint 文件架" width="640">
+
 需要将带有上架命令的 DropPoint 安装到 `/Applications/DropPoint.app`。工作流调用应用内的 `Contents/Resources/droppoint`。
 
 1. 在 Alfred 找到一个本地文件、文件夹或应用包。批量上架时先用 Alfred 的文件缓冲区选好多个项目。
@@ -131,6 +165,8 @@ PDF、DOCX、XLSX、PPTX 和 RTF 使用空白模板。JSON、XML 和 HTML 自带
 若提示上架失败，可在 Alfred 的 Workflows 中选择「DropPoint 文件上架」，按 ⌘D 打开调试器，再执行一次查看错误。
 
 ## Xmind 快建
+
+<img src="screenshots/xmind.png" alt="在桌面新建项目计划导图" width="640">
 
 在 Alfred 里查找本地思维导图，或用关键词创建一张可编辑的导图。
 

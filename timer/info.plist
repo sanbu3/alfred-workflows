@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>bundleid</key>
+	<string>io.github.sanbu3.alfred.timer</string>
+	<key>category</key>
+	<string>王汪旺</string>
+	<key>connections</key>
+	<dict>
+		<key>2FA1867A-8686-40BD-AFEF-D609C9FFA4DE</key>
+		<array>
+			<dict>
+				<key>destinationuid</key>
+				<string>BFE67DAE-0A74-4D20-9293-8A9AC31EAAF4</string>
+				<key>modifiers</key>
+				<integer>0</integer>
+				<key>modifiersubtext</key>
+				<string></string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
+		</array>
+		<key>CFADE0A4-3622-4187-A059-2B29FC2FA130</key>
+		<array>
+			<dict>
+				<key>destinationuid</key>
+				<string>BFE67DAE-0A74-4D20-9293-8A9AC31EAAF4</string>
+				<key>modifiers</key>
+				<integer>0</integer>
+				<key>modifiersubtext</key>
+				<string></string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
+		</array>
+	</dict>
+	<key>createdby</key>
+	<string>王汪旺</string>
+	<key>description</key>
+	<string>后台倒计时，到时响铃并全屏提醒</string>
+	<key>name</key>
+	<string>随手计时</string>
+	<key>objects</key>
+	<array>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>argumenttype</key>
+				<integer>0</integer>
+				<key>keyword</key>
+				<string>timer</string>
+				<key>subtext</key>
+				<string>输入分钟数，例如 timer 25 · 到时全屏提醒</string>
+				<key>text</key>
+				<string>后台倒计时</string>
+				<key>withspace</key>
+				<true/>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.input.keyword</string>
+			<key>uid</key>
+			<string>CFADE0A4-3622-4187-A059-2B29FC2FA130</string>
+			<key>version</key>
+			<integer>1</integer>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>argumenttype</key>
+				<integer>0</integer>
+				<key>keyword</key>
+				<string>timers</string>
+				<key>subtext</key>
+				<string>输入分钟数，例如 timer 25 · 到时全屏提醒</string>
+				<key>text</key>
+				<string>后台倒计时</string>
+				<key>withspace</key>
+				<true/>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.input.keyword</string>
+			<key>uid</key>
+			<string>2FA1867A-8686-40BD-AFEF-D609C9FFA4DE</string>
+			<key>version</key>
+			<integer>1</integer>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>concurrently</key>
+				<false/>
+				<key>escaping</key>
+				<integer>0</integer>
+				<key>script</key>
+				<string>set -eu
+app="/Applications/随手计时.app"
+[[ -d "$app" ]] || app="$PWD/随手计时.app"
+if [[ -z "${1-}" ]]; then
+    exit 0
+fi
+file="${TMPDIR%/}/remtimer.$(/usr/bin/uuidgen).timerinput"
+umask 077
+printf '%s' "$1" &gt; "$file"
+/usr/bin/open -g -a "$app" "$file"
+</string>
+				<key>scriptargtype</key>
+				<integer>1</integer>
+				<key>scriptfile</key>
+				<string></string>
+				<key>type</key>
+				<integer>0</integer>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.action.script</string>
+			<key>uid</key>
+			<string>BFE67DAE-0A74-4D20-9293-8A9AC31EAAF4</string>
+			<key>version</key>
+			<integer>1</integer>
+		</dict>
+	</array>
+	<key>readme</key>
+	<string>timer 25 计时 25 分钟。支持 timer 30s 和 timer 25m 专注。菜单栏暂停、继续或取消。到时按 Esc 或点击知道了关闭。</string>
+	<key>uidata</key>
+	<dict>
+		<key>2FA1867A-8686-40BD-AFEF-D609C9FFA4DE</key>
+		<dict>
+			<key>xpos</key>
+			<integer>80</integer>
+			<key>ypos</key>
+			<integer>210</integer>
+		</dict>
+		<key>BFE67DAE-0A74-4D20-9293-8A9AC31EAAF4</key>
+		<dict>
+			<key>xpos</key>
+			<integer>340</integer>
+			<key>ypos</key>
+			<integer>130</integer>
+		</dict>
+		<key>CFADE0A4-3622-4187-A059-2B29FC2FA130</key>
+		<dict>
+			<key>xpos</key>
+			<integer>80</integer>
+			<key>ypos</key>
+			<integer>60</integer>
+		</dict>
+	</dict>
+	<key>version</key>
+	<string>2.0</string>
+</dict>
+</plist>
