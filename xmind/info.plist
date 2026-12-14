@@ -1,0 +1,176 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>bundleid</key>
+	<string>local.wang.alfred.xmind-quick</string>
+	<key>category</key>
+	<string>王汪旺</string>
+	<key>connections</key>
+	<dict>
+		<key>0CC6AA1E-FC67-4332-A784-A0F3E1D8978F</key>
+		<array>
+			<dict>
+				<key>destinationuid</key>
+				<string>2BAEF3BE-981B-4AB4-86C6-2BC9CA6E2FFD</string>
+				<key>modifiers</key>
+				<integer>0</integer>
+				<key>modifiersubtext</key>
+				<string></string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
+		</array>
+		<key>2BAEF3BE-981B-4AB4-86C6-2BC9CA6E2FFD</key>
+		<array>
+			<dict>
+				<key>destinationuid</key>
+				<string>5A2B51EB-4AFE-4A54-94C2-63D54CA3BB8D</string>
+				<key>modifiers</key>
+				<integer>0</integer>
+				<key>modifiersubtext</key>
+				<string></string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
+		</array>
+	</dict>
+	<key>createdby</key>
+	<string>王汪旺</string>
+	<key>description</key>
+	<string>按文件名和内容搜索 Xmind 导图，或直接新建。</string>
+	<key>disabled</key>
+	<false/>
+	<key>name</key>
+	<string>Xmind 快建</string>
+	<key>objects</key>
+	<array>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>alfredfiltersresults</key>
+				<false/>
+				<key>argumenttreatemptyqueryasnil</key>
+				<true/>
+				<key>argumenttype</key>
+				<integer>1</integer>
+				<key>escaping</key>
+				<integer>0</integer>
+				<key>keyword</key>
+				<string>xmind</string>
+				<key>queuedelayimmediatelyinitially</key>
+				<true/>
+				<key>queuedelaymode</key>
+				<integer>0</integer>
+				<key>queuemode</key>
+				<integer>1</integer>
+				<key>runningsubtext</key>
+				<string>正在搜索导图…</string>
+				<key>script</key>
+				<string>exec /usr/bin/ruby ./workflow.rb filter "${1-}"</string>
+				<key>scriptargtype</key>
+				<integer>1</integer>
+				<key>scriptfile</key>
+				<string></string>
+				<key>subtext</key>
+				<string>查找或新建导图</string>
+				<key>title</key>
+				<string>Xmind 快建</string>
+				<key>type</key>
+				<integer>0</integer>
+				<key>withspace</key>
+				<true/>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.input.scriptfilter</string>
+			<key>uid</key>
+			<string>0CC6AA1E-FC67-4332-A784-A0F3E1D8978F</string>
+			<key>version</key>
+			<integer>3</integer>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>concurrently</key>
+				<false/>
+				<key>escaping</key>
+				<integer>0</integer>
+				<key>script</key>
+				<string>exec /usr/bin/ruby ./workflow.rb perform "$1"</string>
+				<key>scriptargtype</key>
+				<integer>1</integer>
+				<key>scriptfile</key>
+				<string></string>
+				<key>type</key>
+				<integer>0</integer>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.action.script</string>
+			<key>uid</key>
+			<string>2BAEF3BE-981B-4AB4-86C6-2BC9CA6E2FFD</string>
+			<key>version</key>
+			<integer>1</integer>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>lastpathcomponent</key>
+				<false/>
+				<key>onlyshowifquerypopulated</key>
+				<true/>
+				<key>removeextension</key>
+				<false/>
+				<key>text</key>
+				<string>{query}</string>
+				<key>title</key>
+				<string>Xmind 快建</string>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.output.notification</string>
+			<key>uid</key>
+			<string>5A2B51EB-4AFE-4A54-94C2-63D54CA3BB8D</string>
+			<key>version</key>
+			<integer>1</integer>
+		</dict>
+	</array>
+	<key>readme</key>
+	<string>输入 xmind 关键词，按回车打开匹配的导图，或使用关键词作为文件名新建。
+
+用 Desktop/关键词 限定到桌面，支持相对主目录的路径和绝对路径。
+默认保存到 ~/Documents/Xmind。可在工作流变量里修改 xmind_folder。
+搜索 Spotlight 已索引的本地文件及保存目录，匹配文件名、主题、备注和标签。
+新建同名导图时自动追加 (2)、(3) 等编号。新图以文件名为中心主题。
+新图从 Xmind 官方 xmind-generator 的空白模板生成。</string>
+	<key>uidata</key>
+	<dict>
+		<key>0CC6AA1E-FC67-4332-A784-A0F3E1D8978F</key>
+		<dict>
+			<key>xpos</key>
+			<integer>80</integer>
+			<key>ypos</key>
+			<integer>115</integer>
+		</dict>
+		<key>2BAEF3BE-981B-4AB4-86C6-2BC9CA6E2FFD</key>
+		<dict>
+			<key>xpos</key>
+			<integer>305</integer>
+			<key>ypos</key>
+			<integer>115</integer>
+		</dict>
+		<key>5A2B51EB-4AFE-4A54-94C2-63D54CA3BB8D</key>
+		<dict>
+			<key>xpos</key>
+			<integer>530</integer>
+			<key>ypos</key>
+			<integer>115</integer>
+		</dict>
+	</dict>
+	<key>variables</key>
+	<dict>
+		<key>xmind_folder</key>
+		<string>~/Documents/Xmind</string>
+	</dict>
+	<key>version</key>
+	<string>1.2.0</string>
+</dict>
+</plist>
