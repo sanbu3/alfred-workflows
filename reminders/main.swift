@@ -36,7 +36,25 @@ func parse(_ input: String) throws -> Draft {
         draft.list = title[name].trimmingCharacters(in: .whitespaces)
         title.removeSubrange(range)
     }
-    if let result = match(#"^([0-9]{4}-[0-9]{2}-[0-9]{2}(?: [0-9]{2}:[0-9]{2})?)(?:\s+|$)"#, title),
+    let deadline = #"^(?:在\s*)?(?:([0-9]{1,2})\s*月\s*)?([0-9]{1,2})\s*[号日]\s*(?:之|以)?前[，,、：:\s]*"#
+    if let result = match(deadline, title),
+       let prefix = Range(result.range, in: title),
+       let digits = Range(result.range(at: 2), in: title) {
+        var target = DateComponents()
+        target.day = Int(title[digits])
+        if let month = Range(result.range(at: 1), in: title) {
+            target.month = Int(title[month])
+        }
+        guard let day = target.day, (1...31).contains(day),
+              (1...12).contains(target.month ?? 1),
+              let boundary = calendar.nextDate(after: today.addingTimeInterval(-1),
+                                               matching: target, matchingPolicy: .strict),
+              let days = calendar.dateComponents([.day], from: today, to: boundary).day else {
+            throw Failure(message: "请检查截止日期，例如 17 号前交报告")
+        }
+        draft.offset = days - 1
+        title.removeSubrange(prefix)
+    } else if let result = match(#"^([0-9]{4}-[0-9]{2}-[0-9]{2}(?: [0-9]{2}:[0-9]{2})?)(?:\s+|$)"#, title),
        let stamp = Range(result.range(at: 1), in: title), let prefix = Range(result.range, in: title) {
         let value = String(title[stamp])
         guard let date = validStamp(value) else { throw Failure(message: "日期或时间无效") }

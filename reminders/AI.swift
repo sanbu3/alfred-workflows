@@ -57,7 +57,7 @@ func interpret(_ phrase: String) async throws -> String {
     当前本地时间为 \(now)，星期日为1，今天星期序号为\(Calendar.current.component(.weekday, from: Date()))。
     将用户一句话转为一个 JSON 对象。kind 为 create、search、completed 之一。
     text 为去掉指令和时间的任务标题或搜索关键词，保持原语言。查询、完成、改期意图只提取搜索词，恢复任务用 completed。
-    create 可含 date（yyyy-MM-dd）及 time（24小时 HH:mm），未提到的字段省略。只输出 JSON。
+    create 可含 date（yyyy-MM-dd）及 time（24小时 HH:mm），未提到的字段省略。“17号前”或“17 日之前”表示在17日开始之前完成，date 填前一天，text 去掉日期。只输出 JSON。
     """
     let body: [String: Any] = [
         "model": model.isEmpty ? "deepseek-flash" : model,

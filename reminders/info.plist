@@ -261,6 +261,7 @@ fi
 	<key>readme</key>
 	<string>输入 rem 后接任务或关键词。回车新建或查看匹配项。
 rem ai 下周五下午三点提醒我开会
+rem 17 号前交报告（16 日到期）
 rem 查 论文
 rem 已完成 论文
 ⌘↩ 完成或恢复，⌥↩ 改到明天。更多示例见 rem 帮助。</string>
@@ -385,7 +386,7 @@ rem 已完成 论文
 	<key>variablesdontexport</key>
 	<array/>
 	<key>version</key>
-	<string>2.1.0</string>
+	<string>2.1.1</string>
 	<key>webaddress</key>
 	<string></string>
 </dict>
