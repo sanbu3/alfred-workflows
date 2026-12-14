@@ -98,7 +98,7 @@ func packet(_ action: Action) -> String {
     (try? JSONEncoder().encode(action).base64EncodedString()) ?? ""
 }
 func item(_ title: String, _ subtitle: String, action: Action? = nil, autocomplete: String? = nil) -> [String: Any] {
-    var result: [String: Any] = ["title": title, "subtitle": subtitle, "valid": action != nil]
+    var result: [String: Any] = ["title": title, "subtitle": subtitle, "valid": action != nil, "icon": ["path": "icon.png"]]
     if let action { result["arg"] = packet(action) }
     result["mods"] = ["cmd": ["valid": false], "alt": ["valid": false]]
     if let autocomplete { result["autocomplete"] = autocomplete }

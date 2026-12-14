@@ -12,6 +12,11 @@ func editReminder(_ reminder: EKReminder, in store: EKEventStore) throws {
     app.activate(ignoringOtherApps: true)
 
     let alert = NSAlert()
+    if let path = Bundle.main.path(forResource: "Reminders", ofType: "icns"),
+       let icon = NSImage(contentsOfFile: path) {
+        app.applicationIconImage = icon
+        alert.icon = icon
+    }
     alert.messageText = "编辑提醒"
     alert.informativeText = reminder.calendar.title + " · " + dueLabel(reminder)
     let panel = NSView(frame: NSRect(x: 0, y: 0, width: 360, height: 218))
