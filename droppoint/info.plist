@@ -60,7 +60,7 @@ if [ ! -x "$cli" ]; then
     /usr/bin/osascript -e 'display notification "请安装带有上架命令的 DropPoint。" with title "DropPoint 上架失败"'
     exit 1
 fi
-if ! "$cli" add --new -- "$@"; then
+if ! "$cli" add --new --position "${dp_position:-top-right}" -- "$@"; then
     /usr/bin/osascript -e 'display notification "部分或全部文件无法上架。可在 Alfred 工作流调试器查看详情。" with title "DropPoint"'
     exit 1
 fi
@@ -81,7 +81,7 @@ fi
 		</dict>
 	</array>
 	<key>readme</key>
-	<string>在 Alfred 中选中文件后按右方向键，选择「添加到 DropPoint 文件架」。支持单个或多个本地文件、文件夹及应用包。每次创建一个新文件架。</string>
+	<string>在 Alfred 中选中文件后按右方向键，选择「添加到 DropPoint 文件架」。支持单个或多个本地文件、文件夹及应用包。每次创建一个新文件架。 在配置中选择新建位置，默认右上角。需要支持 --position 的 DropPoint。</string>
 	<key>uidata</key>
 	<dict>
 		<key>23BE5C32-5AF1-4F17-8E62-1A743B910B1B</key>
@@ -100,6 +100,49 @@ fi
 		</dict>
 	</dict>
 	<key>version</key>
-	<string>1.0.0</string>
+	<string>1.1.0</string>
+	<key>userconfigurationconfig</key>
+	<array>
+		<dict>
+			<key>type</key>
+			<string>popupbutton</string>
+			<key>variable</key>
+			<string>dp_position</string>
+			<key>label</key>
+			<string>新建文件架位置</string>
+			<key>description</key>
+			<string>默认在主屏右上角，已有文件架保持原位。</string>
+			<key>config</key>
+			<dict>
+				<key>default</key>
+				<string>top-right</string>
+				<key>pairs</key>
+				<array>
+					<array>
+						<string>右上角</string>
+						<string>top-right</string>
+					</array>
+					<array>
+						<string>左上角</string>
+						<string>top-left</string>
+					</array>
+					<array>
+						<string>左下角</string>
+						<string>bottom-left</string>
+					</array>
+					<array>
+						<string>右下角</string>
+						<string>bottom-right</string>
+					</array>
+					<array>
+						<string>跟随鼠标</string>
+						<string>follow-cursor</string>
+					</array>
+				</array>
+			</dict>
+		</dict>
+	</array>
+	<key>webaddress</key>
+	<string>https://github.com/sanbu3/alfred-workflows</string>
 </dict>
 </plist>

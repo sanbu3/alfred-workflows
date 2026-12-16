@@ -166,6 +166,39 @@
 				<false/>
 			</dict>
 		</array>
+		<key>F6E98704-4CA8-4661-A4E9-3983DCA0AFED</key>
+		<array>
+			<dict>
+				<key>destinationuid</key>
+				<string>FDB3433A-4CA3-4239-8DF3-D641487473BF</string>
+				<key>modifiers</key>
+				<integer>0</integer>
+				<key>modifiersubtext</key>
+				<string></string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
+			<dict>
+				<key>destinationuid</key>
+				<string>FDB3433A-4CA3-4239-8DF3-D641487473BF</string>
+				<key>modifiers</key>
+				<integer>524288</integer>
+				<key>modifiersubtext</key>
+				<string>在 Finder 中定位</string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
+			<dict>
+				<key>destinationuid</key>
+				<string>FDB3433A-4CA3-4239-8DF3-D641487473BF</string>
+				<key>modifiers</key>
+				<integer>1048576</integer>
+				<key>modifiersubtext</key>
+				<string>桌面</string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
+		</array>
 	</dict>
 	<key>createdby</key>
 	<string>王汪旺</string>
@@ -227,7 +260,7 @@
 				<key>alfredfiltersresults</key>
 				<false/>
 				<key>argumenttreatemptyqueryasnil</key>
-				<false/>
+				<true/>
 				<key>argumenttrimmode</key>
 				<integer>0</integer>
 				<key>argumenttype</key>
@@ -255,9 +288,9 @@
 				<key>skipuniversalaction</key>
 				<true/>
 				<key>subtext</key>
-				<string>mk 笔记.md / mk 表格.xlsx</string>
+				<string>输入名称、路径，或「在桌面建一个叫组会记录的 Word 文档」</string>
 				<key>title</key>
-				<string>新建文件</string>
+				<string>新建文件 · 常用格式</string>
 				<key>type</key>
 				<integer>0</integer>
 				<key>withspace</key>
@@ -466,6 +499,55 @@
 			<key>version</key>
 			<integer>3</integer>
 		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>alfredfiltersresults</key>
+				<false/>
+				<key>argumenttreatemptyqueryasnil</key>
+				<false/>
+				<key>argumenttrimmode</key>
+				<integer>0</integer>
+				<key>argumenttype</key>
+				<integer>1</integer>
+				<key>escaping</key>
+				<integer>0</integer>
+				<key>keyword</key>
+				<string>mkdo</string>
+				<key>queuedelaycustom</key>
+				<integer>2</integer>
+				<key>queuedelayimmediatelyinitially</key>
+				<true/>
+				<key>queuedelaymode</key>
+				<integer>0</integer>
+				<key>queuemode</key>
+				<integer>1</integer>
+				<key>runningsubtext</key>
+				<string>正在读取 Finder 目录…</string>
+				<key>script</key>
+				<string>/usr/bin/python3 finder_tools.py mkdo "$1"</string>
+				<key>scriptargtype</key>
+				<integer>1</integer>
+				<key>scriptfile</key>
+				<string></string>
+				<key>skipuniversalaction</key>
+				<true/>
+				<key>subtext</key>
+				<string>mkdo 数据.v1 · 始终作为目录在访达打开</string>
+				<key>title</key>
+				<string>新建文件夹并打开</string>
+				<key>type</key>
+				<integer>0</integer>
+				<key>withspace</key>
+				<true/>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.input.scriptfilter</string>
+			<key>uid</key>
+			<string>F6E98704-4CA8-4661-A4E9-3983DCA0AFED</string>
+			<key>version</key>
+			<integer>3</integer>
+		</dict>
 	</array>
 	<key>readme</key>
 	<string>Finder 工具箱
@@ -475,14 +557,23 @@
 创建预览按扩展名显示 macOS 注册的文件类型图标；没有识别出类型时使用通用文件图标。
 ter：在当前 Finder 目录打开系统终端；没有目录时使用桌面。⌘回车在桌面打开终端。也支持 ter ~/Documents 指定目录。会打开新终端会话，不向现有会话输入命令。
 
+mk 直接选 Word、Excel、PPT、Markdown、TXT、PDF、Xmind 或 CSV。
+mk 组会记录 保留无后缀文件选项，也可向下选择格式。
+mk 桌面/组会/记录.docx 或 mk ~/Desktop/组会/记录.docx 可直接指定位置。
+mk ./资料/记录.md 相对 Finder 当前目录，支持 ../ 和绝对路径。输入目录后加 / 可按 Tab 补全子目录。
+mk ~/Documents :: 开题报告.docx 支持目录与名称分开输入。
+mk 在桌面新建一个叫组会记录的Word文档、mk Excel 数据、mk 开题 PPT 可在本机解析。
+mk -- Word 计划 按原名创建，跳过口语识别。
+回车前请核对目标目录。缺少中间目录时会提示并在创建时补齐。同名项目可以打开或选自动编号副本。
+
 mk 笔记.md：创建文件，不打开；无后缀也作为文件。
 mkd 实验数据：创建文件夹，不打开；名称带点也按文件夹处理。
 mko 实验数据：无后缀时创建文件夹并打开。
 mko 记录.pdf 或 mko记录.pdf：带后缀时创建文件并打开。
 mko data.v1/：末尾斜杠明确指定为文件夹。
-名称可含中文、空格、引号和 Shell 字符，均按普通名称处理；不支持多级路径。输入前后空格会被去掉。同名项目显示“打开”，不会覆盖。⌥回车创建后在 Finder 定位。
+名称可含中文、空格、引号和 Shell 字符，均按普通名称处理；支持多级路径。输入前后空格会被去掉。同名项目显示“打开”，不会覆盖。⌥回车创建后在 Finder 定位。
 
-PDF / DOCX / XLSX / PPTX / RTF 使用有效空白模板；JSON、XML、HTML 有初始内容；文本/代码文件为空白。其他后缀创建零字节占位文件，结果中会明确提示，不能视为有效二进制文档。
+Xmind 中心主题取文件名，CSV 使用 UTF-8 BOM。PDF / DOCX / XLSX / PPTX / RTF 使用有效空白模板；JSON、XML、HTML 有初始内容；文本/代码文件为空白。其他后缀创建零字节占位文件，结果中会明确提示，不能视为有效二进制文档。
 
 ss *.pdf：按名称匹配当前 Finder 目录及子文件夹中的 PDF。
 ss 论文：不带通配符时按名称包含匹配，忽略大小写。
@@ -494,7 +585,8 @@ ss ~/Documents :: *.pdf：指定目录；目录路径可含空格。也可 ss ~/
 支持 *、?、[abc]。检索文件/文件夹名称，不检索文件内容。不会跟随符号链接进入其他目录，也不深入 app 等包。单次最多显示 200 个结果、扫描 50000 项或约 1.5 秒，达到限制会提示缩小范围；无权限目录会提示。
 
 搜索结果：回车打开，⌥回车在 Finder 定位，⌘C复制完整路径，⇧或⌘Y快速预览。一次搜索会固定目录，退出 Alfred 后重新 ss 可获取新的 Finder 目录。
-</string>
+
+mkdo 数据.v1 创建文件夹并用访达打开。mko 报告.docx 用默认应用打开，mko 资料用访达打开。mk、mkd 只创建。</string>
 	<key>uidata</key>
 	<dict>
 		<key>1CA2DD75-D07A-467F-826A-CF55C6C43496</key>
@@ -546,10 +638,17 @@ ss ~/Documents :: *.pdf：指定目录；目录路径可含空格。也可 ss ~/
 			<key>ypos</key>
 			<real>180.0</real>
 		</dict>
+		<key>F6E98704-4CA8-4661-A4E9-3983DCA0AFED</key>
+		<dict>
+			<key>xpos</key>
+			<real>80.0</real>
+			<key>ypos</key>
+			<real>740.0</real>
+		</dict>
 	</dict>
 	<key>version</key>
-	<string>1.3.0</string>
+	<string>1.4.1</string>
 	<key>webaddress</key>
-	<string></string>
+	<string>https://github.com/sanbu3/alfred-workflows</string>
 </dict>
 </plist>

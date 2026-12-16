@@ -1,6 +1,10 @@
 #!/usr/bin/python3
 """Finder Tools for Alfred. No third-party runtime dependencies."""
 import fnmatch
+import re
+import io
+import uuid
+import zipfile
 import ctypes
 import json
 import os
@@ -66,17 +70,22 @@ def clean_name(raw):
     return name
 
 
-def creation_spec(mode, raw):
-    force_dir = mode == 'mko' and raw.strip().endswith('/')
-    if force_dir:
-        raw = raw.strip()[:-1]
-    name = clean_name(raw)
-    kind = 'folder' if mode == 'mkd' or force_dir or (mode == 'mko' and not Path(name).suffix) else 'file'
-    return name, kind, mode == 'mko'
-
-
 def content_for(name):
     ext = Path(name).suffix.lower().lstrip('.')
+    if ext == 'xmind':
+        root = TEMPLATES / 'xmind'
+        sheets = json.loads((root/'content.json').read_text())
+        sheet = sheets[0]
+        sheet['id'] = str(uuid.uuid4())
+        sheet['rootTopic'].update(id=str(uuid.uuid4()), title=Path(name).stem)
+        out = io.BytesIO()
+        with zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED) as z:
+            z.writestr('content.json', json.dumps(sheets,ensure_ascii=False))
+            for entry in ('metadata.json','manifest.json'):
+                z.write(root/entry,entry)
+        return out.getvalue(), '空白导图'
+    if ext == 'csv':
+        return b'\xef\xbb\xbf', 'UTF-8 CSV'
     template = TEMPLATES / ('blank.' + ext)
     if template.is_file():
         return template.read_bytes(), '有效空白 ' + ext.upper() + ' 文档'
@@ -132,29 +141,164 @@ def creation_icon(name, kind):
     return {'type': 'filetype', 'path': uti}
 
 
-def preview_create(mode, raw):
-    folder = finder_folder()
-    if not raw.strip():
-        return output([invalid({'mk': '新建文件', 'mkd': '新建文件夹', 'mko': '新建并打开'}[mode], display_folder(folder) + ' · ⌘ 桌面')])
-    name, kind, should_open = creation_spec(mode, raw)
+PLACES = {'桌面':'Desktop', '文稿':'Documents', '文档':'Documents', '下载':'Downloads',
+          '下载目录':'Downloads', '下载文件夹':'Downloads', '图片':'Pictures', '主目录':''}
+PLACES.update({v:v for v in list(PLACES.values()) if v})
+TYPES = {'word文档':'docx','word':'docx','文档':'docx','docx':'docx','excel表格':'xlsx',
+         'excel':'xlsx','表格':'xlsx','xlsx':'xlsx','幻灯片':'pptx','演示文稿':'pptx',
+         'ppt演示文稿':'pptx','ppt':'pptx','pptx':'pptx','pdf':'pdf','文本文件':'txt','文本':'txt','记事本':'txt',
+         'txt':'txt','markdown':'md','md':'md','思维导图':'xmind','导图':'xmind',
+         'xmind':'xmind','csv':'csv','python':'py','网页':'html','文件夹':'folder','目录':'folder'}
+COMMON = {'docx':'Word 文档','xlsx':'Excel 表格','pptx':'演示文稿','md':'Markdown 笔记',
+          'txt':'文本','pdf':'PDF','xmind':'思维导图','csv':'CSV 表格'}
+PLACE_RE = '|'.join(sorted(PLACES, key=len, reverse=True))
+TYPE_RE = '|'.join(sorted(TYPES, key=len, reverse=True))
+
+
+def natural(text):
+    # Keep literal names and explicit paths out of the sentence parser.
+    if Path(text).suffix and not text.startswith(('帮我','请','在桌面','在文稿','在下载','在文档')):
+        return '', text, None
+    original = text
+    text = re.sub(r'(?i)(word|excel|ppt)\s+(文档|表格|演示文稿)',r'\1\2',text)
+    start = r'(?:(?:请)?帮我|请)?'
+    verb = r'(?:新建|创建|建|做|生成)(?:一?个|一?份|一?张)?'
+    loc = r'(?:在|到)(' + PLACE_RE + r')(?:里|上|下)?'
+    m = re.fullmatch(start + '(?:' + loc + r'\s*)?' + verb + r'\s*(.+)', text, re.I)
+    place = ''
+    if m:
+        place, text = m.groups()
+        place = place or ''
+        text = text.strip()
+        target = re.fullmatch(r'(.+?)[，, ]*(?:放到|放在|保存到|存到)(' + PLACE_RE + r')(?:里|上|下)?', text)
+        if target and not place:
+            text, place = target.groups()
+    prefix = re.fullmatch('(' + TYPE_RE + r')(?:[，, ]*(?:名字叫|名为|叫做|叫|命名为)|\s+|[：:])\s*(.+)', text, re.I)
+    suffix = re.fullmatch(r'(.+?)(?:的\s*|\s+|(?<=[\u4e00-\u9fff]))(' + TYPE_RE + ')', text, re.I)
+    if text.lower() in TYPES and (m or text.lower() in ('word','excel','ppt','pdf','txt','md','xmind','csv')):
+        name, typ = '未命名', text
+    elif prefix:
+        typ, name = prefix.groups()
+    elif suffix and (m or re.search(r'\s', text)):
+        name, typ = suffix.groups()
+    else:
+        if not place and not original.startswith(('请','帮我')):
+            return '', original, None
+        return place, text, None
+    name = re.sub(r'^(?:名字叫|名为|叫做|叫)', '', name).strip(' “”。「」"')
+    return place, name, TYPES[typ.lower()]
+
+
+def location(raw):
+    p = Path(raw)
+    if p.is_absolute():
+        return p
+    first, _, rest = raw.partition('/')
+    rest = rest.lstrip('/')
+    if first == '~':
+        return Path.home() / rest
+    if first in PLACES:
+        return Path.home() / PLACES[first] / rest
+    return finder_folder() / raw
+
+
+def split_request(mode, raw):
+    raw = raw.strip()
+    literal = raw.startswith('-- ') or (len(raw)>1 and raw[0] in "'\"" and raw[-1]==raw[0])
+    if raw.startswith('-- '):
+        raw = raw[3:].strip()
+    elif literal:
+        raw = raw[1:-1]
+    if '::' in raw and not literal:
+        directory, raw = raw.split('::',1)
+        if not directory.strip():
+            raise ValueError('请在 :: 前输入目录')
+        raw = directory.strip().strip('"').rstrip('/') + '/' + raw.strip()
+    explicit = '/' in raw
+    if not literal and not explicit:
+        place, raw, typ = natural(raw) if mode != 'mkd' else ('', raw, None)
+        if place:
+            raw = place + '/' + raw
+    else:
+        typ = None
+    parent, sep, leaf = raw.rpartition('/')
+    if sep and not leaf and mode in ('mko','mkd'):
+        parent, sep, leaf = parent.rpartition('/')
+        typ = 'folder'
+    folder = location(parent or '/') if sep else finder_folder()
+    if explicit and sep and leaf and not literal and mode != 'mkd' and not typ and not leaf.startswith(('在','请','帮我')):
+        if not Path(leaf).suffix:
+            _, leaf, typ = natural(leaf)
+    folder = folder.resolve()
+    if not folder.is_dir():
+        if any(p.exists() and not p.is_dir() for p in (folder,*folder.parents)):
+            raise ValueError('请检查目录 ' + str(folder))
+        if len([p for p in (folder,*folder.parents) if not p.exists()]) > 8:
+            raise ValueError('待创建目录层级过多')
+    if not leaf:
+        return folder, '', None, literal
+    name = clean_name(leaf)
+    if typ and typ != 'folder' and not name.lower().endswith('.'+typ):
+        name = clean_name(name + '.' + typ)
+    kind = 'folder' if mode == 'mkd' or typ == 'folder' or (mode=='mko' and not typ and not Path(name).suffix) else 'file'
+    return folder, name, kind, literal
+
+
+def choice(folder, name, kind, should_open, label=''):
     dest = folder / name
     note = ' · 占位文件' if kind == 'file' and content_for(name)[1].startswith('零字节') else ''
     title = ('新建并打开：' if should_open else '新建：') + name
+    if not folder.exists():
+        note = ' · 同时创建缺失目录' + note
     desktop = Path.home() / 'Desktop'
     desktop_arg = payload(action='create', folder=str(desktop), name=name, kind=kind, open=should_open)
-    item = {'title': title, 'subtitle': display_folder(folder) + note + ' · ⌘ 桌面',
-            'arg': payload(action='create', folder=str(folder), name=name, kind=kind, open=should_open),
+    item = {'title': title, 'subtitle': display_folder(folder) + label + note + ' · ⌘ 桌面',
+            'arg': payload(action='create', folder=str(folder), parents=not folder.exists(), name=name, kind=kind, open=should_open),
             'icon': creation_icon(name, kind),
             'mods': {
                 'cmd': {'title': title, 'subtitle': '桌面' + note, 'arg': desktop_arg, 'valid': True},
-                'alt': {'subtitle': '创建并定位 · ' + display_folder(folder), 'arg': payload(action='create', folder=str(folder), name=name, kind=kind, open=False, reveal=True)}}}
+                'alt': {'subtitle': '创建并定位 · ' + display_folder(folder), 'arg': payload(action='create', folder=str(folder), parents=not folder.exists(), name=name, kind=kind, open=False, reveal=True)}}}
     if os.path.lexists(dest):
         item.update(title='打开：' + name, subtitle='已存在 · ' + display_folder(folder),
                     arg=payload(action='open', path=str(dest)), icon={'type': 'fileicon', 'path': str(dest)})
         item['mods']['alt'] = {'subtitle': '在 Finder 中定位', 'arg': payload(action='reveal', path=str(dest))}
     if os.path.lexists(desktop / name):
         item['mods']['cmd'].update(title='桌面已存在：' + name, subtitle='不会覆盖', valid=False)
-    output([item])
+    return item
+
+
+def preview_create(mode, raw):
+    auto_open = mode in ('mko','mkdo')
+    folder, name, kind, literal = split_request('mkd' if mode=='mkdo' else mode, raw)
+    items = []
+    if name:
+        items.append(choice(folder, name, kind, auto_open))
+        if os.path.lexists(folder / name):
+            ext = Path(name).suffix if kind=='file' else ''
+            for i in range(2,1002):
+                candidate = (name[:-len(ext)] if ext else name) + ' ' + str(i) + ext
+                if not os.path.lexists(folder/candidate) and len(os.fsencode(candidate)) <= 255:
+                    items.append(choice(folder,candidate,kind,auto_open,' · 自动编号'))
+                    break
+    if mode == 'mk' and not literal and not Path(name).suffix and not name.startswith('.') and kind != 'folder':
+        for ext, label in COMMON.items():
+            stem = name or '未命名'
+            candidate = stem + '.' + ext
+            if not name:
+                for i in range(2,1002):
+                    if not os.path.lexists(folder/candidate):
+                        break
+                    candidate = stem + ' ' + str(i) + '.' + ext
+            if len(os.fsencode(candidate)) <= 255:
+                items.append(choice(folder,candidate,'file',False,' · '+label))
+    if '/' in raw and not literal and folder.is_dir() and os.access(folder, os.R_OK):
+        for index,d in enumerate(folder.iterdir()):
+            if len(items)>=15 or index>=500:
+                break
+            if not d.name.startswith('.') and d.name.casefold().startswith(name.casefold()) and d.is_dir() and d.suffix not in PACKAGES:
+                items.append(dict(title=d.name+'/', subtitle='按 Tab 继续输入路径', valid=False,
+                                  autocomplete=str(d)+'/', icon=creation_icon('', 'folder')))
+    output(items or [invalid('请输入名称',display_folder(folder))])
 
 
 def parse_search(raw):
@@ -274,6 +418,11 @@ def preview_terminal(raw):
     }])
 
 
+def open_item(path, reveal=False):
+    flags = ['-R'] if reveal else (['-b','com.apple.finder'] if path.is_dir() else [])
+    return run(['/usr/bin/open', *flags, str(path)])
+
+
 def perform(data):
     action = data['action']
     if action == 'terminal':
@@ -290,8 +439,7 @@ def perform(data):
         target = Path(data['path'])
         if not target.exists() and not target.is_symlink():
             raise ValueError('项目已不存在，请重新搜索')
-        args = ['/usr/bin/open'] + (['-R'] if action == 'reveal' else []) + [str(target)]
-        p = run(args)
+        p = open_item(target, action == 'reveal')
         if p.returncode:
             raise ValueError(p.stderr.strip() or '无法打开项目')
         return str(target)
@@ -299,6 +447,10 @@ def perform(data):
         raise ValueError('未知操作')
     folder = Path(data['folder'])
     name = clean_name(data['name'])
+    if data.get('parents') and folder.is_absolute():
+        if folder.resolve() != folder:
+            raise ValueError('目录已变化，请重新预览')
+        folder.mkdir(parents=True, exist_ok=True)
     if not folder.is_absolute() or not folder.is_dir():
         raise ValueError('原目标目录已不可用，请重新输入命令')
     path = folder / name
@@ -309,8 +461,7 @@ def perform(data):
         with path.open('xb') as f:
             f.write(content)
     if data.get('open') or data.get('reveal'):
-        args = ['/usr/bin/open'] + (['-R'] if data.get('reveal') else []) + [str(path)]
-        p = run(args)
+        p = open_item(path, data.get('reveal'))
         if p.returncode:
             return '已创建，但无法打开：' + str(path)
     return '已创建：' + str(path)

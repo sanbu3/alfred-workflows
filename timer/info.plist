@@ -147,5 +147,7 @@ printf '%s' "$1" &gt; "$file"
 	</dict>
 	<key>version</key>
 	<string>2.0</string>
+	<key>webaddress</key>
+	<string>https://github.com/sanbu3/alfred-workflows</string>
 </dict>
 </plist>

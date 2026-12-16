@@ -1,6 +1,17 @@
 # 王汪旺的 Alfred 工作流
 
-所有工作流使用「王汪旺」分类。需要 macOS 和 Alfred Powerpack。点击名称下载对应安装包，双击导入。已有用户可在 Alfred 中选择更新并保留自定义设置。
+由 [王汪旺（@sanbu3）](https://github.com/sanbu3) 维护 · [反馈问题](https://github.com/sanbu3/alfred-workflows/issues) · [DropPoint for macOS](https://github.com/sanbu3/DropPoint-macOS)
+
+所有工作流使用「王汪旺」分类。需要 macOS 和 Alfred Powerpack。表格中的下载链接指向最近发布的安装包，双击导入。已有用户可在 Alfred 中选择更新并保留自定义设置。
+
+### 使用主分支的新功能
+
+Finder 工具箱 1.4.1 增加了路径创建、常用格式选择和 `mkdo`。DropPoint 文件上架 1.1.0 支持指定新架位置。若发布包版本较早，在仓库根目录运行以下命令，再双击生成的工作流导入。
+
+```sh
+(cd finder && /usr/bin/zip -qr ../finder-1.4.1.alfredworkflow info.plist icon.png finder_tools.py templates 使用说明.txt)
+(cd droppoint && /usr/bin/zip -q ../droppoint-1.1.0.alfredworkflow info.plist icon.png)
+```
 
 | 工作流 | 入口与用法 | 详细说明 |
 | --- | --- | --- |
@@ -109,14 +120,22 @@
 
 | 输入 | 回车后的操作 |
 | --- | --- |
+| `mk` / `mk 组会记录` | 直接选常用格式，或为指定名称选择后缀 |
+| `mk 桌面/组会/记录.docx` | 在桌面下创建，自动补齐缺失目录 |
+| `mk ./资料/笔记.md` | 相对 Finder 窗口创建，支持 ../、~/、绝对路径和 Tab 补全 |
+| `mk ~/Documents :: 年度计划.xlsx` | 指定目录和文件名 |
+| `mk 在桌面新建一个叫组会记录的Word文档` | 本地解析为桌面的组会记录.docx |
+| `mk Excel 数据` / `mk 开题 PPT` | 快速指定格式 |
+| `mk -- Word 计划` | 按字面名称创建 |
 | `mk 笔记.md` / `mk README` | 创建文件，即使没有扩展名也按文件处理 |
 | `mkd 实验数据` / `mkd data.v1` | 创建文件夹，名称可以带点 |
-| `mko 实验数据` | 创建并打开文件夹 |
-| `mko 记录.pdf` / `mko记录.pdf` | 根据扩展名创建文件并打开 |
+| `mkdo 数据.v1` | 始终创建目录并用访达打开 |
+| `mko 实验数据` | 创建目录并用访达打开 |
+| `mko 记录.pdf` / `mko记录.pdf` | 创建文件并用默认应用打开 |
 | `mko data.v1/` | 用末尾斜杠明确指定文件夹 |
 | `ter` / `ter ~/Documents` | 在当前或指定目录打开新的系统终端会话，⌘↩ 改在桌面打开 |
 
-创建时，⌘↩ 将目标改为桌面，⌥↩ 创建后在 Finder 定位。已有同名项目时可直接打开或定位，工作流会避免覆盖。名称支持中文、空格、引号和 Shell 字符，前后空格会去掉。创建命令一次只接受一个名称。
+创建时，⌘↩ 将目标改为桌面，⌥↩ 创建后在 Finder 定位。已有同名项目时可直接打开或定位，工作流会避免覆盖。名称支持中文、空格、引号和 Shell 字符，前后空格会去掉。同名时还可以选择自动编号。Xmind 中心主题取文件名，CSV 使用 UTF-8 BOM。
 
 PDF、DOCX、XLSX、PPTX 和 RTF 使用空白模板。JSON、XML 和 HTML 自带初始内容。文本和代码文件从空白开始。其余格式可能只生成零字节占位文件，创建前请留意预览提示。
 
@@ -153,6 +172,8 @@ PDF、DOCX、XLSX、PPTX 和 RTF 使用空白模板。JSON、XML 和 HTML 自带
 按 ↑ 或 ↓ 选择原词或联想词，Tab 补全后继续编辑，↩ 在浏览器搜索。输入时会把关键词发送给所选引擎以获取建议。没有联想时仍可选原词搜索。
 
 ## DropPoint 文件上架
+
+新文件架默认在主屏右上角。打开 Alfred 的「DropPoint 文件上架」→ Configure Workflow，选择左上角、右上角、左下角、右下角或跟随鼠标。多选文件会一起放到同一个新架。运行 `/Applications/DropPoint.app/Contents/Resources/droppoint add --help` 确认已支持 `--position`。
 
 <img src="screenshots/droppoint.png" alt="在文件操作菜单中筛选添加到 DropPoint 文件架" width="640">
 
