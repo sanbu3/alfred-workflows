@@ -1,3 +1,4 @@
+import AppKit
 import EventKit
 import Foundation
 
@@ -29,13 +30,9 @@ func match(_ pattern: String, _ input: String) -> NSTextCheckingResult? {
     try? NSRegularExpression(pattern: pattern).firstMatch(in: input, range: NSRange(input.startIndex..., in: input))
 }
 func parse(_ input: String) throws -> Draft {
-    var title = input.trimmingCharacters(in: .whitespacesAndNewlines)
-    var draft = Draft(title: title)
-    if let result = match(#"(?:^|\s)@([^@]+)$"#, title), let range = Range(result.range, in: title),
-       let name = Range(result.range(at: 1), in: title) {
-        draft.list = title[name].trimmingCharacters(in: .whitespaces)
-        title.removeSubrange(range)
-    }
+    let separated = splitList(input)
+    var title = separated.text
+    var draft = Draft(title: title, list: separated.list)
     let deadline = #"^(?:在\s*)?(?:([0-9]{1,2})\s*月\s*)?([0-9]{1,2})\s*[号日]\s*(?:之|以)?前[，,、：:\s]*"#
     if let result = match(deadline, title),
        let prefix = Range(result.range, in: title),
@@ -81,6 +78,20 @@ func parse(_ input: String) throws -> Draft {
     draft.title = title.trimmingCharacters(in: .whitespacesAndNewlines)
     return draft
 }
+func splitList(_ input: String) -> (text: String, list: String?) {
+    var text = input.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard let result = match(#"(?:^|\s)@([^@]+)$"#, text),
+          let range = Range(result.range, in: text),
+          let name = Range(result.range(at: 1), in: text) else { return (text, nil) }
+    let list = text[name].trimmingCharacters(in: .whitespaces)
+    text.removeSubrange(range)
+    return (text.trimmingCharacters(in: .whitespacesAndNewlines), list)
+}
+func needsAI(_ draft: Draft) -> Bool {
+    if draft.offset == nil { return true }
+    if draft.hour != nil { return false }
+    return match(#"(?:凌晨|早上|上午|中午|下午|傍晚|晚上|今晚|明早|半夜|[一二两三四五六七八九十0-9]+\s*(?:点|时)|[0-9]{1,2}[:：][0-9]{1,2})"#, draft.title) != nil
+}
 func listLabel(_ list: EKCalendar) -> String {
     "\(list.title)（\(list.source.title) · \(list.calendarIdentifier.suffix(8))）"
 }
@@ -100,7 +111,7 @@ func packet(_ action: Action) -> String {
 func item(_ title: String, _ subtitle: String, action: Action? = nil, autocomplete: String? = nil) -> [String: Any] {
     var result: [String: Any] = ["title": title, "subtitle": subtitle, "valid": action != nil, "icon": ["path": "icon.png"]]
     if let action { result["arg"] = packet(action) }
-    result["mods"] = ["cmd": ["valid": false], "alt": ["valid": false]]
+    result["mods"] = Dictionary(uniqueKeysWithValues: ["cmd", "alt", "shift", "ctrl", "cmd+alt", "cmd+shift"].map { ($0, ["valid": false]) })
     if let autocomplete { result["autocomplete"] = autocomplete }
     return result
 }
@@ -166,13 +177,84 @@ func dueLabel(_ reminder: EKReminder) -> String {
     guard let components = reminder.dueDateComponents, let date = components.date else { return "无日期" }
     return formatted(date, timed: components.hour != nil)
 }
+func revealReminder(_ reminder: EKReminder) -> Bool {
+    var components = URLComponents()
+    components.scheme = "x-apple-reminderkit"
+    components.host = "REMCDReminder"
+    components.path = "/" + reminder.calendarItemIdentifier + "/details"
+    guard let url = components.url else { return false }
+    return NSWorkspace.shared.open(url)
+}
+func editQuery(_ kind: String, identifier: String, value: String) -> String {
+    let escaped = kind == "改备注" && value == "-" ? "\\-" : value
+        .replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\n", with: "\\n")
+    return "\(kind) \(identifier) \(escaped)"
+}
+func decodeEditText(_ value: String) -> String {
+    var result = ""
+    var escaping = false
+    for character in value {
+        if escaping {
+            switch character {
+            case "n": result += "\n"
+            case "\\", "-": result.append(character)
+            default: result += "\\" + String(character)
+            }
+            escaping = false
+        } else if character == "\\" {
+            escaping = true
+        } else {
+            result.append(character)
+        }
+    }
+    if escaping { result += "\\" }
+    return result
+}
+func editRow(_ query: String) -> [String: Any]? {
+    guard let parts = match(#"^(改标题|改备注)\s+([^\s]+)(?:\s+(.*))?$"#, query),
+          let kind = Range(parts.range(at: 1), in: query), let id = Range(parts.range(at: 2), in: query),
+          let reminder = store.calendarItem(withIdentifier: String(query[id])) as? EKReminder,
+          reminder.calendar.allowsContentModifications else { return nil }
+    let value = Range(parts.range(at: 3), in: query).map { String(query[$0]) } ?? ""
+    let title = String(query[kind]) == "改标题"
+    guard !value.isEmpty else {
+        return item(title ? "输入新标题" : "输入新备注", title ? "在当前输入框中修改" : "输入 - 清空备注，\\n 表示换行")
+    }
+    var row = item(title ? "保存标题：\(value)" : "保存备注：\(value == "-" ? "清空" : value)",
+                   "\(reminder.title ?? "") · 回车保存",
+                   action: Action(kind: title ? "rename" : "notes", id: reminder.calendarItemIdentifier,
+                                  draft: Draft(title: value)))
+    row["variables"] = ["reminder_query": "查 " + (title ? value : reminder.title ?? "")]
+    return row
+}
+func createRow(_ draft: Draft) throws -> [String: Any] {
+    let list = try destination(draft.list)
+    let dateLabel = draft.offset.map { stampFormatter(false).string(from: calendar.date(byAdding: .day, value: $0, to: today) ?? today) } ?? "无日期"
+    let time = draft.hour.map { String(format: " %02d:%02d", $0, draft.minute ?? 0) } ?? ""
+    let link = draft.url.map { " · \($0)" } ?? ""
+    return item("新建：\(draft.title)", "\(list.title) · \(dateLabel)\(time)\(link)",
+                action: Action(kind: "create", id: list.calendarIdentifier, draft: draft))
+}
+func aiRow(_ phrase: String, draft: Draft? = nil, creationOnly: Bool = false) -> [String: Any] {
+    var row = item("AI 识别并执行：\(phrase)", "DeepSeek · 未填写时间则创建无日期提醒",
+                   action: Action(kind: creationOnly ? "ai-create" : "ai", id: phrase, draft: draft))
+    if let draft, !draft.title.isEmpty, let list = try? destination(draft.list) {
+        // The user can deliberately bypass AI and keep the locally interpreted fields.
+        var modifiers = row["mods"] as? [String: [String: Any]] ?? [:]
+        modifiers["alt"] = ["valid": true, "arg": packet(Action(kind: "create", id: list.calendarIdentifier, draft: draft)),
+                            "subtitle": draft.offset == nil ? "直接添加为无日期提醒" : "按本地识别时间直接添加"]
+        row["mods"] = modifiers
+    }
+    return row
+}
 @MainActor
 func show(_ query: String) async throws {
     let query = query.trimmingCharacters(in: .whitespacesAndNewlines)
     if query == "帮助" {
         emit([item("直接创建", "rem + 明天15:00 交报告 @科研", autocomplete: "rem + "),
               item("按标题或备注搜索", "rem 查 论文 · 输入 rem 已完成 可恢复任务", autocomplete: "rem 查 "),
-              item("白话识别", "rem ai 下周五下午三点提醒我开会", autocomplete: "rem ai ")])
+              item("自动识别时间", "未识别时间会使用 DeepSeek；⌥↩ 可按本地预览直接创建", autocomplete: "rem "),
+              item("列表操作", "↩ 完成/恢复 · ⌘↩ 定位 · ⌥↩ 明天 · ⇧↩ 复制 · ⌃↩ 链接")])
         return
     }
     let home = item("随手记", "输入内容搜索或新建 · 例如 rem 明天15:00 开会", action: Action(kind: "browse", id: "+ "), autocomplete: "rem + ")
@@ -186,11 +268,14 @@ func show(_ query: String) async throws {
         emit([item("授权访问提醒事项", message, action: Action(kind: "authorize"))])
         return
     }
+    if query.hasPrefix("改标题 ") || query.hasPrefix("改备注 ") {
+        emit([editRow(query) ?? item("提醒不可编辑", "请返回列表重新选择提醒")])
+        return
+    }
     let aiOnly = query.lowercased().hasPrefix("ai ") || query.lowercased() == "ai"
     let phrase = aiOnly ? String(query.dropFirst(3)) : query
-    let aiRow = item("AI 识别 · DeepSeek", "回车仅发送这句话，识别后可修改", action: Action(kind: "ai", id: phrase))
     if aiOnly {
-        emit(phrase.isEmpty ? [item("用一句话描述任务", "例如 下周五下午三点提醒我开会", autocomplete: "rem ai ")] : [aiRow])
+        emit(phrase.isEmpty ? [item("用一句话描述任务", "例如 下周五下午三点提醒我开会", autocomplete: "rem ai ")] : [aiRow(phrase, draft: try? parse(phrase))])
         return
     }
     let completed = query == "已完成" || query.hasPrefix("已完成 ")
@@ -232,14 +317,19 @@ func show(_ query: String) async throws {
         do {
             let draft = try pageMode ? safariDraft(String(query.dropFirst(2))) : parse(text)
             if !draft.title.isEmpty {
-                let list = try destination(draft.list)
-                let dateLabel = draft.offset.map { stampFormatter(false).string(from: calendar.date(byAdding: .day, value: $0, to: today) ?? today) } ?? "无日期"
-                let time = draft.hour.map { String(format: " %02d:%02d", $0, draft.minute ?? 0) } ?? ""
-                let link = draft.url.map { " · \($0)" } ?? ""
-                rows.append(item("新建：\(draft.title)", "\(list.title) · \(dateLabel)\(time)\(link)", action: Action(kind: "create", id: list.calendarIdentifier, draft: draft)))
+                if !pageMode && needsAI(draft) {
+                    rows.append(aiRow(text, draft: draft, creationOnly: creating))
+                } else {
+                    rows.append(try createRow(draft))
+                }
             }
         } catch {
-            rows.append(item("无法预览新提醒", error.localizedDescription))
+            if !pageMode && match(#"^[0-9]{4}-[0-9]{2}-[0-9]{2}"#, text) == nil {
+                // A strict local parse can reject normal spoken times such as 明天8点.
+                rows.append(aiRow(text, creationOnly: creating))
+            } else {
+                rows.append(item("无法预览新提醒", error.localizedDescription))
+            }
         }
     }
     if rows.isEmpty && !normal {
@@ -284,25 +374,28 @@ func show(_ query: String) async throws {
         }
         for reminder in filtered.prefix(60) {
             let id = reminder.calendarItemIdentifier
-            var row = item(reminder.title ?? "未命名提醒", "\(reminder.calendar.title) · \(dueLabel(reminder))", action: Action(kind: "detail", id: id))
-            let hint = completed ? "↩ 编辑 · ⌘↩ 恢复" : "↩ 编辑 · ⌘↩ 完成 · ⌥↩ 明天"
+            let writable = reminder.calendar.allowsContentModifications
+            let operation = reminder.isCompleted ? "restore" : "complete"
+            let linkAvailable = reminder.url.map { ["http", "https"].contains($0.scheme ?? "") } ?? false
+            let primary = writable ? Action(kind: operation, id: id) : Action(kind: linkAvailable ? "open-link" : "copy", id: id)
+            var row = item(reminder.title ?? "未命名提醒", "\(reminder.calendar.title) · \(dueLabel(reminder))", action: primary)
+            let hint = writable ? (reminder.isCompleted ? "↩ 恢复" : "↩ 完成 · ⌥↩ 明天") : (linkAvailable ? "↩ 打开链接" : "↩ 复制")
+            row["subtitle"] = "\(reminder.calendar.title) · \(dueLabel(reminder)) · \(hint) · ⌘↩ 定位"
+            var modifiers = row["mods"] as? [String: [String: Any]] ?? [:]
+            modifiers["cmd"] = ["valid": true, "arg": packet(Action(kind: "reveal", id: id)), "subtitle": "在提醒事项中定位此待办"]
+            modifiers["shift"] = ["valid": true, "arg": packet(Action(kind: "copy", id: id)), "subtitle": "复制标题、备注和链接"]
+            modifiers["ctrl"] = ["valid": linkAvailable, "arg": packet(Action(kind: "open-link", id: id)), "subtitle": "打开链接"]
             if reminder.calendar.allowsContentModifications {
-                row["subtitle"] = "\(reminder.calendar.title) · \(dueLabel(reminder)) · \(hint)"
-                row["mods"] = [
-                    "cmd": ["valid": true, "arg": packet(Action(kind: completed ? "restore" : "complete", id: id)), "subtitle": completed ? "恢复为未完成" : "标为完成"],
-                    "alt": ["valid": !completed, "arg": packet(Action(kind: "postpone", id: id)), "subtitle": "改到明天"]
-                ]
+                modifiers["alt"] = ["valid": !reminder.isCompleted, "arg": packet(Action(kind: "postpone", id: id)), "subtitle": "改到明天"]
+                modifiers["cmd+alt"] = ["valid": true, "arg": packet(Action(kind: "browse", id: editQuery("改标题", identifier: id, value: reminder.title ?? ""))), "subtitle": "在 Alfred 中修改标题"]
+                modifiers["cmd+shift"] = ["valid": true, "arg": packet(Action(kind: "browse", id: editQuery("改备注", identifier: id, value: reminder.notes ?? ""))), "subtitle": "在 Alfred 中修改备注"]
             }
+            row["mods"] = modifiers
             row["variables"] = ["reminder_query": query]
             rows.append(row)
         }
         if !normal {
-            let conversational = query.contains("提醒我") || query.hasPrefix("帮我")
-            if conversational {
-                rows.insert(aiRow, at: 0)
-            } else {
-                rows += preview
-            }
+            rows += preview
         }
         if filtered.isEmpty && normal && !query.isEmpty {
             rows.append(item("没有匹配的提醒", "输入任务名可搜索或新建"))
@@ -314,28 +407,8 @@ func show(_ query: String) async throws {
         emit(rows)
     }
 }
-func dialog(_ title: String, _ body: String, link: URL? = nil) throws {
-    let source = """
-    on run argv
-        if (count of argv) is 3 then
-            set picked to button returned of (display dialog (item 2 of argv) with title (item 1 of argv) buttons {"打开链接", "关闭"} default button "关闭")
-            if picked is "打开链接" then open location (item 3 of argv)
-        else
-            display dialog (item 2 of argv) with title (item 1 of argv) buttons {"关闭"} default button "关闭"
-        end if
-    end run
-    """
-    var arguments = ["-e", source, "--", title, body]
-    if let link, ["http", "https"].contains(link.scheme ?? "") { arguments.append(link.absoluteString) }
-    _ = try run("/usr/bin/osascript", arguments)
-}
 @MainActor
 func execute(_ action: Action) async throws {
-    if action.kind == "ai", let phrase = action.id {
-        let command = try await interpret(phrase)
-        try openView(command)
-        return
-    }
     if action.kind == "browse", let query = action.id {
         try openView(query)
         return
@@ -350,6 +423,20 @@ func execute(_ action: Action) async throws {
     }
     guard EKEventStore.authorizationStatus(for: .reminder) == .fullAccess else {
         throw Failure(message: "请先授权访问提醒事项。")
+    }
+    if ["ai", "ai-create"].contains(action.kind), let phrase = action.id {
+        let separated = splitList(phrase)
+        let response = try await interpretation(separated.text)
+        if response.kind == "create" {
+            let draft = try response.reminderDraft(list: separated.list ?? action.draft?.list, url: action.draft?.url)
+            let list = try destination(draft.list)
+            try await execute(Action(kind: "create", id: list.calendarIdentifier, draft: draft))
+        } else if action.kind == "ai" {
+            try openView(try response.command())
+        } else {
+            throw Failure(message: "未识别为新建提醒，请补充任务内容后重试。")
+        }
+        return
     }
     if action.kind == "create", let draft = action.draft {
         guard let id = action.id, let list = store.calendar(withIdentifier: id), list.allowsContentModifications else {
@@ -369,19 +456,38 @@ func execute(_ action: Action) async throws {
             if draft.hour != nil, let alarm = components.date { reminder.addAlarm(EKAlarm(absoluteDate: alarm)) }
         }
         try store.save(reminder, commit: true)
-        print("已添加：\(draft.title)")
+        let feedback = "已添加：\(draft.title) · \(list.title) · \(dueLabel(reminder))"
+        print(feedback)
         return
     }
     guard let id = action.id, let reminder = store.calendarItem(withIdentifier: id) as? EKReminder else {
         throw Failure(message: "这条提醒已不存在，请重新搜索。")
     }
+    if ["complete", "restore", "postpone", "rename", "notes"].contains(action.kind),
+       !reminder.calendar.allowsContentModifications { throw Failure(message: "这条提醒不可修改。") }
     switch action.kind {
-    case "detail":
-        if reminder.calendar.allowsContentModifications {
-            try editReminder(reminder, in: store)
-            return
+    case "reveal":
+        guard revealReminder(reminder) else { throw Failure(message: "无法打开此提醒事项，请检查系统设置。") }
+    case "detail", "copy":
+        let parts = [reminder.title, reminder.notes, reminder.url?.absoluteString].compactMap { $0 }.filter { !$0.isEmpty }
+        let text = parts.reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }.joined(separator: "\n")
+        let pasteboard = NSPasteboard.general
+        pasteboard.clearContents()
+        guard pasteboard.setString(text, forType: .string) else { throw Failure(message: "无法复制提醒内容。") }
+        print("已复制：\(reminder.title ?? "")")
+    case "open-link":
+        guard let url = reminder.url, ["http", "https"].contains(url.scheme ?? ""), NSWorkspace.shared.open(url) else {
+            throw Failure(message: "这条提醒没有可打开的网页链接。")
         }
-        try dialog(reminder.title ?? "提醒详情", [reminder.calendar.title, dueLabel(reminder), reminder.notes].compactMap { $0 }.joined(separator: "\n\n"), link: reminder.url)
+    case "rename", "notes":
+        guard let value = action.draft?.title, !value.isEmpty else { throw Failure(message: "请输入要保存的内容。") }
+        if action.kind == "rename" {
+            reminder.title = decodeEditText(value)
+        } else {
+            reminder.notes = value == "-" ? nil : decodeEditText(value)
+        }
+        try store.save(reminder, commit: true)
+        print("已更新：\(reminder.title ?? "")")
     case "complete", "restore":
         reminder.isCompleted = action.kind == "complete"
         try store.save(reminder, commit: true)

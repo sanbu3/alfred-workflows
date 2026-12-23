@@ -6,6 +6,22 @@ struct Interpretation: Decodable {
     let date: String?
     let time: String?
 
+    func reminderDraft(list: String? = nil, url: String? = nil) throws -> Draft {
+        _ = try command()
+        guard kind == "create" else { throw Failure(message: "这句话未识别为新建提醒。") }
+        var draft = Draft(title: text.trimmingCharacters(in: .whitespacesAndNewlines), list: list, url: url)
+        if let date, !date.isEmpty {
+            let stamp = date + (time.flatMap { $0.isEmpty ? nil : " " + $0 } ?? "")
+            guard let day = validStamp(stamp) else { throw Failure(message: "日期或时间不明确，请补充后再试。") }
+            draft.offset = calendar.dateComponents([.day], from: today, to: calendar.startOfDay(for: day)).day
+            if stamp.contains(":") {
+                draft.hour = calendar.component(.hour, from: day)
+                draft.minute = calendar.component(.minute, from: day)
+            }
+        }
+        return draft
+    }
+
     func command() throws -> String {
         let phrase = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !phrase.isEmpty, !phrase.contains("\n") else { throw Failure(message: "请换个说法再试。") }
@@ -42,7 +58,7 @@ func validStamp(_ value: String) -> Date? {
     return date
 }
 
-func interpret(_ phrase: String) async throws -> String {
+func interpretation(_ phrase: String) async throws -> Interpretation {
     let service = ProcessInfo.processInfo.environment["rem_key_service"] ?? "local.wang.alfred.reminders"
     var key = ProcessInfo.processInfo.environment["rem_api_key"]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
     if key.isEmpty {
@@ -57,7 +73,7 @@ func interpret(_ phrase: String) async throws -> String {
     当前本地时间为 \(now)，星期日为1，今天星期序号为\(Calendar.current.component(.weekday, from: Date()))。
     将用户一句话转为一个 JSON 对象。kind 为 create、search、completed 之一。
     text 为去掉指令和时间的任务标题或搜索关键词，保持原语言。查询、完成、改期意图只提取搜索词，恢复任务用 completed。
-    create 可含 date（yyyy-MM-dd）及 time（24小时 HH:mm），未提到的字段省略。“17号前”或“17 日之前”表示在17日开始之前完成，date 填前一天，text 去掉日期。只输出 JSON。
+    create 可含 date（yyyy-MM-dd）及 time（24小时 HH:mm）；无日期时间意图时省略它们，不要自行安排日期或时间。“17号前”或“17 日之前”表示在17日开始之前完成，date 填前一天，text 去掉日期。只输出 JSON。
     """
     let body: [String: Any] = [
         "model": model.isEmpty ? "deepseek-flash" : model,
@@ -83,5 +99,9 @@ func interpret(_ phrase: String) async throws -> String {
     guard let content = try JSONDecoder().decode(Reply.self, from: data).choices.first?.message.content else {
         throw Failure(message: "未收到识别结果，请重试。")
     }
-    return try JSONDecoder().decode(Interpretation.self, from: Data(content.utf8)).command()
+    return try JSONDecoder().decode(Interpretation.self, from: Data(content.utf8))
+}
+
+func interpret(_ phrase: String) async throws -> String {
+    try await interpretation(phrase).command()
 }

@@ -67,51 +67,108 @@ struct AlarmView: View {
 }
 
 final class Manager: NSObject, NSApplicationDelegate, NSMenuDelegate {
+    enum SoundEffect: String {
+        case started = "TimerStarted"
+        case ended = "TimerEnded"
+        case cancelled = "TimerCancelled"
+
+        var systemSound: String {
+            switch self {
+            case .started: return "Ping"
+            case .ended: return "Glass"
+            case .cancelled: return "Basso"
+            }
+        }
+    }
+
     var tasks: [Countdown] = [] {
         didSet {
             if let data = try? JSONEncoder().encode(tasks) { UserDefaults.standard.set(data, forKey: "tasks") }
         }
     }
     var windows: [AlarmWindow] = []
-    var status: NSStatusItem!
+    var status: NSStatusItem?
     var pending: [Countdown] = []
-    var invalid = false
+    var launched = false
+    var invalidUntil: Date?
+    var idleSince: Date?
+    var presentedFinishedIDs: Set<UUID> = []
+    var sounds: [SoundEffect: NSSound] = [:]
+
+    func play(_ effect: SoundEffect) {
+        if sounds[effect] == nil {
+            if let url = Bundle.main.url(forResource: effect.rawValue, withExtension: "wav") {
+                sounds[effect] = NSSound(contentsOf: url, byReference: false)
+            }
+            if sounds[effect] == nil {
+                sounds[effect] = NSSound(named: NSSound.Name(effect.systemSound))
+            }
+        }
+        guard let sound = sounds[effect] else { return }
+        if sound.isPlaying { sound.stop() }
+        sound.play()
+    }
+
+    func showStatusItem() {
+        guard status == nil else { return }
+        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        item.button?.image = NSImage(systemSymbolName: "timer", accessibilityDescription: "随手计时")
+        item.button?.imagePosition = .imageLeading
+        item.button?.font = .monospacedDigitSystemFont(ofSize: 13, weight: .medium)
+        let menu = NSMenu()
+        menu.delegate = self
+        item.menu = menu
+        status = item
+    }
+
+    func removeStatusItem() {
+        guard let status else { return }
+        NSStatusBar.system.removeStatusItem(status)
+        self.status = nil
+    }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         if let data = UserDefaults.standard.data(forKey: "tasks"),
            let saved = try? JSONDecoder().decode([Countdown].self, from: data) { tasks = saved }
+        let hasNewTasks = !pending.isEmpty
         tasks += pending
         pending.removeAll()
-        status = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-        status.button?.image = NSImage(systemSymbolName: "timer", accessibilityDescription: "随手计时")
-        status.button?.imagePosition = .imageLeading
-        status.button?.font = .monospacedDigitSystemFont(ofSize: 13, weight: .medium)
-        let menu = NSMenu()
-        menu.delegate = self
-        status.menu = menu
+        launched = true
+        if hasNewTasks { play(.started) }
         tick()
         let timer = Timer(timeInterval: 0.25, repeats: true) { [weak self] _ in self?.tick() }
         RunLoop.main.add(timer, forMode: .common)
     }
 
     func application(_ sender: NSApplication, openFiles filenames: [String]) {
+        var incoming: [Countdown] = []
         for path in filenames {
             let url = URL(fileURLWithPath: path)
             guard url.deletingLastPathComponent().resolvingSymlinksInPath().path == FileManager.default.temporaryDirectory.resolvingSymlinksInPath().path,
                   url.lastPathComponent.range(of: #"^remtimer\.[0-9A-Fa-f-]{36}\.timerinput$"#, options: .regularExpression) != nil,
                   let text = try? String(contentsOfFile: path, encoding: .utf8) else { continue }
             try? FileManager.default.removeItem(atPath: path)
-            guard let task = parse(text) else { invalid = true; continue }
-            invalid = false
-            if status == nil { pending.append(task) } else { tasks.append(task); tick() }
+            guard let task = parse(text) else { invalidUntil = Date().addingTimeInterval(2); continue }
+            invalidUntil = nil
+            incoming.append(task)
+        }
+        if launched {
+            if !incoming.isEmpty {
+                tasks += incoming
+                play(.started)
+            }
+            tick()
+        } else {
+            pending += incoming
         }
         sender.reply(toOpenOrPrint: .success)
     }
 
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
-        if tasks.isEmpty { menu.addItem(withTitle: "输入 timer 25 开始计时", action: nil, keyEquivalent: "") }
-        for task in tasks {
+        let unfinished = tasks.filter { !$0.finished }
+        if unfinished.isEmpty { menu.addItem(withTitle: "输入 timer 25 开始计时", action: nil, keyEquivalent: "") }
+        for task in unfinished {
             menu.addItem(withTitle: task.name + "  " + clock(task.seconds(Date())), action: nil, keyEquivalent: "")
             if !task.finished {
                 let toggle = menu.addItem(withTitle: task.end == nil ? "继续" : "暂停", action: #selector(toggle(_:)), keyEquivalent: "")
@@ -126,7 +183,7 @@ final class Manager: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(withTitle: "退出随手计时", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
     }
     @objc func toggle(_ item: NSMenuItem) {
-        guard let i = tasks.firstIndex(where: { $0.id == item.representedObject as? UUID }) else { return }
+        guard let i = tasks.firstIndex(where: { $0.id == item.representedObject as? UUID && !$0.finished }) else { return }
         var task = tasks[i]
         if task.end == nil { task.end = Date().addingTimeInterval(Double(task.remaining)) }
         else { task.remaining = max(1,task.seconds(Date())); task.end = nil }
@@ -134,22 +191,43 @@ final class Manager: NSObject, NSApplicationDelegate, NSMenuDelegate {
         tick()
     }
     @objc func cancel(_ item: NSMenuItem) {
-        tasks.removeAll { $0.id == item.representedObject as? UUID }
+        guard let id = item.representedObject as? UUID,
+              let index = tasks.firstIndex(where: { $0.id == id && !$0.finished }) else { return }
+        tasks.remove(at: index)
+        play(.cancelled)
         tick()
     }
     func tick() {
         let now = Date()
-        var expired = false
         for i in tasks.indices where tasks[i].end.map({ $0 <= now }) == true {
             tasks[i].remaining = 0
             tasks[i].end = nil
-            expired = true
         }
-        let next = tasks.filter { $0.end != nil }.map { $0.seconds(now) }.min()
-        status.button?.title = invalid ? " 请输入时长" : next.map { " " + clock($0) } ?? (tasks.isEmpty ? "" : " 暂停")
-        if expired || (windows.isEmpty && tasks.contains(where: { $0.finished })) {
+        if let deadline = invalidUntil, deadline <= now { invalidUntil = nil }
+        let unfinished = tasks.filter { !$0.finished }
+        let next = unfinished.filter { $0.end != nil }.map { $0.seconds(now) }.min()
+        if !unfinished.isEmpty || invalidUntil != nil {
+            showStatusItem()
+            status?.button?.title = invalidUntil != nil ? " 请输入时长" : next.map { " " + clock($0) } ?? " 暂停"
+        } else {
+            removeStatusItem()
+        }
+
+        let finishedIDs = Set(tasks.filter { $0.finished }.map { $0.id })
+        if !finishedIDs.subtracting(presentedFinishedIDs).isEmpty {
+            presentedFinishedIDs = finishedIDs
             present()
-            NSSound(named: "Glass")?.play()
+            play(.ended)
+        }
+
+        if tasks.isEmpty && windows.isEmpty && invalidUntil == nil {
+            if idleSince == nil { idleSince = now }
+            if let idleSince, now.timeIntervalSince(idleSince) >= 1,
+               !sounds.values.contains(where: { $0.isPlaying }) {
+                NSApp.terminate(nil)
+            }
+        } else {
+            idleSince = nil
         }
     }
     func present() {
@@ -171,6 +249,7 @@ final class Manager: NSObject, NSApplicationDelegate, NSMenuDelegate {
         windows.forEach { $0.orderOut(nil) }
         windows.removeAll()
         tasks.removeAll { $0.finished }
+        presentedFinishedIDs.removeAll()
         NSApp.hide(nil)
         tick()
     }

@@ -26,7 +26,7 @@
 				<key>modifiers</key>
 				<integer>1048576</integer>
 				<key>modifiersubtext</key>
-				<string>完成或恢复</string>
+				<string>定位待办</string>
 				<key>vitoclose</key>
 				<false/>
 			</dict>
@@ -37,6 +37,46 @@
 				<integer>524288</integer>
 				<key>modifiersubtext</key>
 				<string>改到明天</string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
+			<dict>
+				<key>destinationuid</key>
+				<string>64752108-9EE6-5B5A-9688-E41B24AE6C02</string>
+				<key>modifiers</key>
+				<integer>131072</integer>
+				<key>modifiersubtext</key>
+				<string>复制内容</string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
+			<dict>
+				<key>destinationuid</key>
+				<string>64752108-9EE6-5B5A-9688-E41B24AE6C02</string>
+				<key>modifiers</key>
+				<integer>262144</integer>
+				<key>modifiersubtext</key>
+				<string>打开链接</string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
+			<dict>
+				<key>destinationuid</key>
+				<string>64752108-9EE6-5B5A-9688-E41B24AE6C02</string>
+				<key>modifiers</key>
+				<integer>1572864</integer>
+				<key>modifiersubtext</key>
+				<string>改标题</string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
+			<dict>
+				<key>destinationuid</key>
+				<string>64752108-9EE6-5B5A-9688-E41B24AE6C02</string>
+				<key>modifiers</key>
+				<integer>1179648</integer>
+				<key>modifiersubtext</key>
+				<string>改备注</string>
 				<key>vitoclose</key>
 				<false/>
 			</dict>
@@ -132,7 +172,7 @@
 				<key>scriptfile</key>
 				<string></string>
 				<key>subtext</key>
-				<string>直接输入任务，或用「查 关键词」「ai 一句话」「帮助」</string>
+				<string>输入提醒或关键词 · 自动识别时间 · rem 帮助</string>
 				<key>title</key>
 				<string>随手记</string>
 				<key>type</key>
@@ -158,9 +198,9 @@
 				<string>helper="./RemindersHelper.app/Contents/MacOS/reminders-helper"
 if result=$("$helper" perform "$1" 2&gt;&amp;1); then
     case "$result" in
+        已添加：*) printf '%s' "$result" ;;
         已完成：*|已恢复：*|已更新：*|已改到明天：*) "$helper" refresh "${reminder_query-}" &gt;/dev/null 2&gt;&amp;1 ;;
     esac
-    [ -z "$result" ] || printf '%s' "$result"
 else
     printf '操作失败：%s' "$result"
 fi
@@ -259,12 +299,12 @@ fi
 		</dict>
 	</array>
 	<key>readme</key>
-	<string>输入 rem 后接任务或关键词。选中已有任务按回车编辑标题、备注和完成状态。
-rem ai 下周五下午三点提醒我开会
-rem 17 号前交报告（16 日到期）
-rem 查 论文
-rem 已完成 论文
-⌘↩ 完成或恢复，⌥↩ 改到明天。更多示例见 rem 帮助。</string>
+	<string>rem 输入任务或关键词。选中已有提醒回车直接完成或恢复。
+输入「明天15:00 开会」会直接创建；本地未识别时间时自动使用 DeepSeek，一次回车识别并执行。
+输入「+ 任务」明确新建；若要跳过 AI，选中新建候选按 ⌥↩。
+新建成功时会显示系统通知。
+提醒列表：↩ 完成或恢复，⌘↩ 定位待办，⌥↩ 改到明天，⇧↩ 复制详情，⌃↩ 打开链接，⌘⌥↩ 改标题，⌘⇧↩ 改备注。
+rem 查 论文　rem 已完成 论文　rem 清单　rem 帮助</string>
 	<key>uidata</key>
 	<dict>
 		<key>228DA77A-2505-5C1F-81A3-5B11D01B60F7</key>
@@ -386,7 +426,7 @@ rem 已完成 论文
 	<key>variablesdontexport</key>
 	<array/>
 	<key>version</key>
-	<string>2.2.1</string>
+	<string>2.3.2</string>
 	<key>webaddress</key>
 	<string>https://github.com/sanbu3/alfred-workflows</string>
 </dict>

@@ -120,7 +120,7 @@ printf '%s' "$1" &gt; "$file"
 		</dict>
 	</array>
 	<key>readme</key>
-	<string>timer 25 计时 25 分钟。支持 timer 30s 和 timer 25m 专注。菜单栏暂停、继续或取消。到时按 Esc 或点击知道了关闭。</string>
+	<string>timer 25 计时 25 分钟。支持 timer 30s 和 timer 25m 专注。设置、计时结束、取消均有音效。菜单栏暂停、继续或取消；最后一个计时结束或取消后自动移除菜单栏图标。到时按 Esc 或点击知道了关闭。</string>
 	<key>uidata</key>
 	<dict>
 		<key>2FA1867A-8686-40BD-AFEF-D609C9FFA4DE</key>
@@ -146,7 +146,7 @@ printf '%s' "$1" &gt; "$file"
 		</dict>
 	</dict>
 	<key>version</key>
-	<string>2.0</string>
+	<string>2.1</string>
 	<key>webaddress</key>
 	<string>https://github.com/sanbu3/alfred-workflows</string>
 </dict>

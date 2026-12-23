@@ -6,9 +6,12 @@
 
 ### 使用主分支的新功能
 
-Finder 工具箱 1.4.1 增加了路径创建、常用格式选择和 `mkdo`。DropPoint 文件上架 1.1.0 支持指定新架位置。若发布包版本较早，在仓库根目录运行以下命令，再双击生成的工作流导入。
+随手记 2.3.2 支持时间自动识别、直接创建和列表快捷操作，随手计时 2.1 增加三种音效和自动退出菜单栏。Finder 工具箱 1.4.1 增加了路径创建、常用格式选择和 `mkdo`，DropPoint 文件上架 1.1.0 支持指定新架位置。若发布包版本较早，在仓库根目录运行以下命令，再双击生成的工作流导入。
 
 ```sh
+bash reminders/build.sh
+(cd reminders && /usr/bin/zip -qr ../reminders-2.3.2.alfredworkflow info.plist icon.png RemindersHelper.app)
+bash timer/build.sh
 (cd finder && /usr/bin/zip -qr ../finder-1.4.1.alfredworkflow info.plist icon.png finder_tools.py templates 使用说明.txt)
 (cd droppoint && /usr/bin/zip -q ../droppoint-1.1.0.alfredworkflow info.plist icon.png)
 ```
@@ -16,7 +19,7 @@ Finder 工具箱 1.4.1 增加了路径创建、常用格式选择和 `mkdo`。Dr
 | 工作流 | 入口与用法 | 详细说明 |
 | --- | --- | --- |
 | [随手计时](https://github.com/sanbu3/alfred-workflows/releases/latest/download/timer.alfredworkflow) | `timer 25` 后台计时 25 分钟，到时全屏提醒 | [用法](#随手计时) |
-| [随手记](https://github.com/sanbu3/alfred-workflows/releases/latest/download/reminders.alfredworkflow) | `rem` 显示一行输入提示，`rem 明天`、`rem 本周`、`rem 全部` 切换范围。搜索时已有提醒优先，`rem + 明天15:00 交报告 @科研` 直接预览新建。回车编辑，⌘↩ 完成，⌥↩ 改到明天 | [用法](#随手记) |
+| [随手记](https://github.com/sanbu3/alfred-workflows/releases/latest/download/reminders.alfredworkflow) | `rem` 显示一行输入提示，`rem 明天`、`rem 本周`、`rem 全部` 切换范围。搜索时已有提醒优先，`rem + 明天15:00 交报告 @科研` 直接预览新建。回车完成或恢复，⌘↩ 定位，⌥↩ 改到明天 | [用法](#随手记) |
 | [打开 DOI](https://github.com/sanbu3/alfred-workflows/releases/latest/download/doi.alfredworkflow) | `doi 10.1000/xyz` 或直接跟 DOI 链接，单独输入 `doi` 读取剪贴板 | [用法](#打开-doi) |
 | [Finder 工具箱](https://github.com/sanbu3/alfred-workflows/releases/latest/download/finder.alfredworkflow) | `mk` 创建文件，`mkd` 创建文件夹，`mko` 创建并打开，`ter` 打开终端。 | [用法](#finder-工具箱) |
 | [网页搜索联想](https://github.com/sanbu3/alfred-workflows/releases/latest/download/web.alfredworkflow) | `web 关键词` 或 ⌥⌘G。输入内容会发送给所选搜索引擎以获取建议 | [用法](#网页搜索联想) |
@@ -38,33 +41,37 @@ Finder 工具箱 1.4.1 增加了路径创建、常用格式选择和 `mkdo`。Dr
 | `timer 5分钟 休息` | 5 分钟后提醒休息 |
 | `timer 1h30m 阅读` | 1 小时 30 分钟后提醒阅读 |
 
-也可以用 `timers`。时长范围为 1 秒到 7 天。重复输入可同时运行多个计时器，菜单栏显示最先到期的剩余时间。点击菜单栏计时器图标可暂停、继续或取消指定任务。
+也可以用 `timers`。时长范围为 1 秒到 7 天。重复输入可同时运行多个计时器，菜单栏显示最先到期的剩余时间。点击菜单栏计时器图标可暂停、继续或取消指定任务。最后一个计时结束或取消后，菜单栏图标自动消失。
 
-到时会播放系统提示音，并在各显示器上全屏显示任务名和时长。按 **Esc**、回车或点击「知道了」关闭已到时的提醒，其他计时继续运行。下图用 2 秒倒计时演示。
+设置成功、计时结束、取消成功均会播放不同的提示音。到时在各显示器上全屏显示任务名和时长。按 **Esc**、回车或点击「知道了」关闭已到时的提醒，其他计时继续运行。下图用 2 秒倒计时演示。
 
 <img src="screenshots/alarm.jpg" alt="深色全屏到时提醒，显示休息一下、倒计时时长和知道了按钮" width="640">
 
 安装包适用于 Apple 芯片 Mac，需 macOS 14 或更高版本。工作流内置计时程序，若已安装 `/Applications/随手计时.app` 则优先使用该版本。计时不依赖 Alfred 6 窗体。退出计时程序后无法及时提醒，重新启动时会检查保存的截止时间。已装同名关键词的 Timers 工作流时，可先停用它以免冲突。
 
-从源码打包可在仓库根目录执行 `bash timer/build.sh`，安装包生成在 `timer/timer.alfredworkflow`。
+从源码打包可在仓库根目录执行 `bash timer/build.sh`，安装包生成在 `timer/timer.alfredworkflow`。默认使用 macOS 的 Ping、Glass 和 Basso 系统音效。若有可使用的像素坊音效库，可通过以下命令将新任务、计时结束和拒绝访问三段 WAV 打包到本地安装包。
+
+```sh
+TIMER_SOUND_LIBRARY="/绝对路径/像素坊音效库" bash timer/build.sh
+```
 
 ## 随手记
 
 <img src="reminders/icon.png" width="72" alt="随手记图标">
 
-**第一次使用**　输入 `rem 帮助` 查看示例。输入 `rem + 买牛奶`，选中新建预览按回车即可保存。日常操作在本机完成，AI 是可选功能。
+**第一次使用**　输入 `rem 帮助` 查看示例。输入 `rem 明天15:00 买牛奶`，回车即可保存。未识别出时间时，选中 AI 候选按回车会自动识别并创建。按 ⌥↩ 可按本地结果直接创建。
 
 <img src="screenshots/reminders.png" alt="输入 rem 帮助查看新建、搜索和白话识别示例" width="640">
 
 ### 用白话操作
 
-1. 输入 `rem ai 下周五下午三点提醒我开会`，在「AI 识别」上按回车。也可直接输入 `rem 明天下午三点提醒我开会`，选择「AI 识别」。
-2. 等待 Alfred 重新显示识别结果。新建任务会转成可编辑的 `+ 年-月-日 时:分 标题`，请核对日期和时间，回车保存。按 Esc 取消。
-3. `rem ai 帮我查一下备注里有论文的任务` 会转为关键词搜索。`rem ai 帮我恢复已完成的组会任务` 会列出候选项，选中后按 ⌘↩ 恢复。完成、恢复和改期都需要自己选择任务并操作。
+1. 输入 `rem 明天下午三点提醒我开会`，选中「AI 识别并执行」按回车。也可用 `rem ai 下周五提醒我开会` 主动调用 DeepSeek。
+2. AI 识别出创建任务时直接保存，并显示包含标题、清单和到期时间的通知。未说明时间时创建无日期提醒。
+3. `rem ai 帮我查一下备注里有论文的任务` 会转为关键词搜索。需要完成、恢复或改期时，选中相应任务后使用列表快捷键。
 
 ### 配置 DeepSeek
 
-打开 Alfred Preferences → Workflows → 随手记 → Configure Workflow，选择首页显示方式、填写 DeepSeek API Key 和模型，保存即可。模型默认使用 `deepseek-flash`。手填密钥会以明文保存在 Alfred 配置中。留空时沿用钥匙串（默认项目名 `local.wang.alfred.reminders`，账户 `deepseek`）。普通输入只显示匹配项和新建预览。带“提醒我”或以“帮我”开头的句子会优先显示 AI 识别，其他说法用 `rem ai`。
+打开 Alfred Preferences → Workflows → 随手记 → Configure Workflow，选择首页显示方式、填写 DeepSeek API Key 和模型，保存即可。模型默认使用 `deepseek-flash`。手填密钥会以明文保存在 Alfred 配置中。留空时沿用钥匙串（默认项目名 `local.wang.alfred.reminders`，账户 `deepseek`）。普通输入优先显示匹配的待办。无法在本地识别时间时，新建候选会使用 AI。
 
 只有选中 AI 识别并按回车后，工作流才会把当前这句话和本地日期时间发给 DeepSeek，可能产生 API 费用。模型无法读取提醒事项列表。网络或密钥不可用时，可使用下方本地命令。
 
@@ -81,17 +88,27 @@ Finder 工具箱 1.4.1 增加了路径创建、常用格式选择和 `mkdo`。Dr
 | `rem 清单` / `rem lists` / `rem @` | 浏览清单。回车进入，Tab 补全，选择「返回清单」切换 |
 | `rem @科研` | 按名称查找清单，唯一精确匹配时进入清单 |
 | `rem 查 论文` | 只搜未完成任务的标题和备注。单独输入 `rem 查` 后可继续输入关键词 |
-| `rem 已完成` / `rem 已完成 论文` | 浏览或筛选已完成任务，⌘↩ 恢复 |
+| `rem 已完成` / `rem 已完成 论文` | 浏览或筛选已完成任务，回车恢复 |
 | `rem 17 号前交报告` | 按下一次出现的 17 日之前处理，到期日为 16 日，标题为「交报告」。支持「17号之前」「12 月 17 日前」等写法 |
 | `rem + 2027-03-10 14:30 开会` | 指定完整日期和可选时间，回车保存 |
-| `rem 论文` | 搜索标题、备注和清单名。已有任务排在前面，选择新建预览可添加同名任务 |
-| `rem + 读论文` / `rem 新建 读论文` | 跳过搜索，直接预览新任务，回车保存 |
+| `rem 论文` | 搜索标题、备注和清单名。已有任务排在前面，选择新建候选可添加同名任务 |
+| `rem + 读论文` / `rem 新建 读论文` | 直接新建，回车自动识别，⌥↩ 按本地结果创建 |
 | `rem 明天15:00 交报告 @科研` | 明天 15 点提醒，写入已有的「科研」清单 |
 | `rem + 后天 整理数据` | 只设置到期日，使用默认清单 |
 
-日期写在任务开头，支持今天、明天、后天。可紧接 24 小时时间，如 `今天 09:30`，指定时间时会添加闹钟。省略日期会创建无日期任务。清单名放在末尾，前面留空格，如 ` @科研`。指定的清单须可写且名称唯一。省略清单时，使用苹果提醒事项的默认清单。
+日期写在任务开头，支持今天、明天、后天。可紧接 24 小时时间，如 `今天 09:30`，指定时间时会添加闹钟。未识别出日期时可用 AI 处理，或按 ⌥↩ 直接创建无日期任务。清单名放在末尾，前面留空格，如 ` @科研`。指定的清单须可写且名称唯一。省略清单时，使用苹果提醒事项的默认清单。
 
-**处理已有任务**　选中任务按回车，修改标题、备注或勾选「已完成」。取消勾选可恢复任务。点「保存」更新原任务，Esc 取消。只读任务可查看详情。可写任务支持 ⌘↩ 标记完成、⌥↩ 改到明天。改期会保留原有的时分。
+**处理已有任务**　选中列表条目后，通过修饰键直接操作。
+
+| 快捷键 | 操作 |
+| --- | --- |
+| ↩ | 完成或恢复 |
+| ⌘↩ | 在提醒事项中定位当前待办 |
+| ⌥↩ | 改到明天，保留原有时分 |
+| ⇧↩ | 复制标题、备注和链接 |
+| ⌃↩ | 打开关联的网页链接 |
+| ⌘⌥↩ | 在 Alfred 输入框内修改标题 |
+| ⌘⇧↩ | 在 Alfred 输入框内修改备注，输入 `-` 清空备注 |
 
 **收藏 Safari 网页**　在 Safari 前台标签页打开 HTTP 或 HTTPS 网页，输入 `rem 网页`，回车保存标题和网址。也可用 `rem 网页 明天09:00 阅读原文 @科研` 自定日期、标题与清单。首次捕获需要允许自动化控制 Safari。在 Alfred 的 Workflows → 随手记中双击 Hotkey 节点，可为网页捕获绑定快捷键。
 
